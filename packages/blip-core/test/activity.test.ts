@@ -15,7 +15,9 @@ beforeEach(() => {
   data = isolate();
 });
 
-const NOW = new Date();
+// A whole second: utimes on Linux takes seconds as a double, so about half of all .xyz ms values
+// come back from stat 1 ms early (…197.999 for .198), and every exact-mtime assertion below flakes.
+const NOW = new Date(Math.floor(Date.now() / 1000) * 1000);
 const ago = (min: number): Date => new Date(NOW.getTime() - min * 60_000);
 const iso = (min: number): string => ago(min).toISOString();
 
