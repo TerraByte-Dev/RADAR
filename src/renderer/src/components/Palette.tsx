@@ -108,7 +108,8 @@ export function PaletteBox({ order, all, opener, now, projectsOnly = false }: Pa
   const target = (jump.find((r) => r.id === pid) ?? jump[0] ?? (q ? opener : null)) || null
   const acts = projectsOnly || !target ? [] : ACTS.filter((a) => a.can(target)).filter((a) => (q ? fuzzy(nameOf(binding(a.id)), q) > 0 : true)).slice(0, q ? undefined : FIRST)
   const commands = projectsOnly || !q ? [] : COMMANDS.filter((b) => has(b.id) && fuzzy(nameOf(b), q) > 0)
-  const values = [...jump.map((r) => `p:${r.id}`), ...acts.map((a) => `a:${a.id}`), ...commands.map((b) => `c:${b.id}`)]
+  const recall = !!q && !projectsOnly && !jump.length && !acts.length && !commands.length && has('view.recall')
+  const values = [...jump.map((r) => `p:${r.id}`), ...acts.map((a) => `a:${a.id}`), ...commands.map((b) => `c:${b.id}`), ...(recall ? ['recall'] : [])]
   // the highlighted row: the one last moved to while it is listed, else the first listed, whatever its group
   const cur = values.includes(value) ? value : (values[0] ?? '')
 
@@ -143,7 +144,10 @@ export function PaletteBox({ order, all, opener, now, projectsOnly = false }: Pa
   /** Runs the item `v`: a project opens, an action acts on the target, a command runs. */
   const choose = (v: string): void => {
     const id = v.slice(2)
-    if (v.startsWith('p:')) {
+    if (v === 'recall') {
+      useShell.setState({ recall: { query: q, kind: '', project: '' } })
+      command('view.recall')
+    } else if (v.startsWith('p:')) {
       const r = jump.find((x) => x.id === id)
       if (r) {
         close()
@@ -244,6 +248,7 @@ export function PaletteBox({ order, all, opener, now, projectsOnly = false }: Pa
               true
             )}
           {commands.length > 0 && group('cmds', 'Commands', commands.map((b) => item(`c:${b.id}`, <Row name={nameOf(b)} caps={b.caps} />)))}
+          {recall && group('memory', 'Recall', [item('recall', <Row name={`Search BLIPs for “${q}”`} caps="Enter" />)])}
           {values.length === 0 && <p className="none">Nothing matches. Projects are found by name.</p>}
         </div>
         <div className="pfoot">

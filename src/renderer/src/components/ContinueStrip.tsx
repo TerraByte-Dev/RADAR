@@ -3,7 +3,8 @@
 // Resume when nothing is in the way, Open when an agent is in there now, and Pick one for me when
 // it is waiting on someone. A selected row or an open overlay takes the fill (rule 5) and the keys
 // R, C and Enter, so buttons 1 and 2 lose their keycaps; Pick one for me keeps P.
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { ArrowUpRight, Copy, Shuffle } from 'lucide-react'
+import { type ReactNode } from 'react'
 import type { ProjectRecord } from '@shared/model'
 import { ageLabel, days, displayTitle, startCost } from '../lib/derive'
 import { copyPrompt, openPick, openProject, resume } from '../lib/projectActions'
@@ -57,43 +58,9 @@ export interface ContinueStripProps {
   muted: boolean
 }
 
-/**
- * The strip never grows (158px) and the title is never cut (rule 6), so the detail line gives way:
- * it shows when its two lines fit under the title, and not at all otherwise. It is never cut to
- * one line with an ellipsis, as the path in it is the part the reader acts on (6.1).
- */
-function useDetailFits(...content: unknown[]): [RefObject<HTMLDivElement>, RefObject<HTMLParagraphElement>] {
-  const box = useRef<HTMLDivElement>(null)
-  const dl = useRef<HTMLParagraphElement>(null)
-  useLayoutEffect(() => {
-    const c = box.current
-    if (!c) return
-    // the detail must end inside the strip's content box; the strip clips at its border
-    const fit = (): void => {
-      const d = dl.current
-      const strip = c.parentElement
-      if (!d || !strip) return
-      const over = (): boolean =>
-        d.getBoundingClientRect().bottom > strip.getBoundingClientRect().bottom - parseFloat(getComputedStyle(strip).paddingBottom) + 0.5
-      d.style.display = ''
-      if (over()) d.style.display = 'none'
-    }
-    fit()
-    // checked again when the column's width or the title's height changes (a resize, a font load)
-    const ro = new ResizeObserver(fit)
-    ro.observe(c)
-    const title = c.querySelector('h3')
-    if (title) ro.observe(title)
-    return () => ro.disconnect()
-  }, content)
-  return [box, dl]
-}
-
+/** In the comfortable layout the card grows with the task, so the whole next step remains visible. */
 export function ContinueStrip({ order, owner, now, muted }: ContinueStripProps): JSX.Element {
   const r = order[0]
-  const next0 = r?.doc?.next
-  // checked again whenever what the strip shows changes
-  const [box, dl] = useDetailFits(r?.id, next0 && displayTitle(next0, owner), next0?.detail[0])
   if (!r?.doc?.next)
     return (
       <section className="cont empty" aria-label="Continue">
@@ -114,7 +81,7 @@ export function ContinueStrip({ order, owner, now, muted }: ContinueStripProps):
       className={[fill === id && 'lead', id === 'pick' && 'pickbtn'].filter(Boolean).join(' ') || undefined}
       onClick={onClick}
     >
-      {label}
+      {id === 'copy' ? <Copy size={15} /> : id === 'pick' ? <Shuffle size={15} /> : <ArrowUpRight size={17} />}{label}
     </Button>
   )
   return (
@@ -123,13 +90,13 @@ export function ContinueStrip({ order, owner, now, muted }: ContinueStripProps):
         <div className="lab">Continue{d !== null && ` · last work ${d < 1 ? 'today' : `${ageLabel(d)} ago`}`}</div>
         <div className="nmline">
           {doc.focus && <span className="dia" title="Pinned as focus" />}
-          <h2>{doc.name}</h2>
+          <h2><button className="project-link" title="Open project" onClick={() => openProject(r)}>{doc.name}</button></h2>
           <LiveMark live={live} words="session live" />
           {waiting && <span className="chip q">waiting</span>}
         </div>
-        {doc.now && <p className="now">{doc.now}</p>}
+        {doc.now && <p className="now" title={doc.now}>{doc.now}</p>}
       </div>
-      <div className="c2" ref={box}>
+      <div className="c2">
         <div className="lab">
           <b>Next step</b>
           {cost && ` · ${cost}`}
@@ -137,7 +104,7 @@ export function ContinueStrip({ order, owner, now, muted }: ContinueStripProps):
         <span className="arw one">→</span>
         <StepTitle r={r} title={displayTitle(next, owner)} />
         {next.detail[0] && (
-          <p className="dl" ref={dl}>
+          <p className="dl">
             <Verbatim line={next.detail[0]} />
           </p>
         )}

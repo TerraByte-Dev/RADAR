@@ -14,6 +14,7 @@ const HINTS: Partial<Record<Route['view'], KeyId[]>> = {
   project: ['list.move', 'task.expand', 'task.done', 'task.notNow', 'project.prevNext', 'nav.back'],
   scope: ['scope.move', 'project.open', 'project.focus', 'nav.back'],
   log: ['list.move', 'project.open', 'palette.projects', 'nav.back'],
+  recall: ['palette.projects', 'nav.back', 'palette.open'],
   settings: ['nav.back', 'palette.open']
 }
 

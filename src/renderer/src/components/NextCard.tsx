@@ -85,9 +85,9 @@ export function NowLine({ r }: { r: ProjectRecord }): JSX.Element {
       className={now ? 'nowline' : 'nowline none'}
       role={can ? 'button' : undefined}
       tabIndex={can ? 0 : undefined}
-      aria-label={can ? `Now: ${text} Click to edit.` : undefined}
+      aria-keyshortcuts={can ? 'Enter Space' : undefined}
       onClick={can ? () => setEditing(true) : undefined}
-      onKeyDown={can ? (e) => e.key === 'Enter' && (e.preventDefault(), setEditing(true)) : undefined}
+      onKeyDown={can ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEditing(true)) : undefined}
     >
       {text}
       <small>Now{can && ' · click to edit'}</small>

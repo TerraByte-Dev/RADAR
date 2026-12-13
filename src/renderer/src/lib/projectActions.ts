@@ -17,7 +17,15 @@ export const canPrompt = (r: ProjectRecord): boolean => r.state !== 'needs-repai
 /** Resume (R) only where its button is drawn: not on a v2 page, nor a file that cannot be parsed. */
 export const canResume = (r: ProjectRecord): boolean => r.state !== 'needs-repair' && r.state !== 'needs-migrate'
 
-const copy = (text: string): Promise<void> => navigator.clipboard.writeText(text)
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    useShell.getState().say({ lead: 'Could not copy.', text: 'Check clipboard access and try again.' })
+    return false
+  }
+}
 
 export const openProject = (r: ProjectRecord): void => useShell.getState().go({ view: 'project', id: r.id })
 
@@ -25,7 +33,7 @@ const say = (text: string): void => useShell.getState().say({ text })
 
 /** Resume (9.3): the re-entry prompt to the clipboard and the folder open in the editor. Writes nothing to BLIP.md. */
 export async function resume(r: ProjectRecord): Promise<void> {
-  await copy(reEntryPrompt(r))
+  if (!(await copyText(reEntryPrompt(r, useBoard.getState().owner)))) return
   const res = await window.radar.invoke('system.openInEditor', { id: r.id })
   const name = r.doc?.name ?? r.dir
   if (!res.ok) say(`Re-entry prompt copied. ${res.error.message}`)
@@ -33,12 +41,12 @@ export async function resume(r: ProjectRecord): Promise<void> {
 }
 
 export async function copyPrompt(r: ProjectRecord): Promise<void> {
-  await copy(reEntryPrompt(r))
+  if (!(await copyText(reEntryPrompt(r, useBoard.getState().owner)))) return
   say('Re-entry prompt copied. Paste it into your agent.')
 }
 
 export async function catchUp(r: ProjectRecord): Promise<void> {
-  await copy(catchUpPrompt(r))
+  if (!(await copyText(catchUpPrompt(r)))) return
   say('Catch-up prompt copied. Paste it into your agent.')
 }
 

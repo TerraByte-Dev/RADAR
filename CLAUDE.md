@@ -8,7 +8,7 @@ shows what was last worked on and the one next step. Recency is derived from git
 never typed, and nothing is ever overdue. Electron + React + TypeScript, **no account, no server,
 no telemetry**.
 
-> Repo: **`TerraByte-Dev/RADAR`** (public). App and engine are both **3.0.0**.
+> Repo: **`TerraByte-Dev/RADAR`** (public). App and engine are both **3.1.0**. Use `npm run pack:tools` for the standalone CLI and skills.
 
 ## Monorepo
 
@@ -17,7 +17,7 @@ npm workspaces. The engine is a real package, compiled into the app and publishe
 | Package | Path | Responsibility |
 |---|---|---|
 | **Engine** (`radar-blip`) | `packages/blip-core/` | The v3 document model (`src/core/`: parse, read model, edits, lint, sync payload, secrets), locked atomic writes (`io.ts`, `lock.ts`, `atomic.ts`), the registry (`registry.ts`), per-project state (`state.ts`), activity from git and file times (`activity.ts`, `git.ts`), `brief.ts`, `board.ts`, setup and doctor (`setup.ts`, `doctor.ts`), the Claude Code hooks and live sessions (`src/agents/claude/`), and the CLI (`src/cli/`). ESM, NodeNext, Node ≥ 22.12. Version 2 files are read and migrated by `core/` (`migrateFile`); the 2.x engine and its API are gone. Format of record: `docs/BLIP-SCHEMA.md`. |
-| **Skills** | `skills/claude/blip/SKILL.md`, `skills/codex/blip.md` | The `/blip` skill and Codex prompt (single source of truth; `copy-skills.mjs` copies them into the package at build). Each carries the `<!-- radar-blip-skill vN -->` stamp setup looks for. |
+| **Skills** | `skills/claude/blip/SKILL.md`, `skills/codex/blip/SKILL.md`, `skills/codex/blip.md` | The `/blip` skill and Codex prompt (single source of truth; `copy-skills.mjs` copies them into the package at build). Each carries the `<!-- radar-blip-skill vN -->` stamp setup looks for. |
 | **App** | repo root (`src/**`) | The desktop app. |
 
 ## Routing table (app)
@@ -30,12 +30,13 @@ npm workspaces. The engine is a real package, compiled into the app and publishe
 | System | `src/main/system.ts` | Open in editor (an absolute VS Code / Cursor executable, never one inside the project), reveal, `openExternal` (`http:`/`https:`/`mailto:` only). |
 | Setup | `src/main/shim.ts`, `src/main/user-path.ts` | The `<data>/bin/radar-blip` shim that runs the bundled CLI (with the app's runtime when no Node ≥ 22.12 is on PATH), and the user PATH change, reached only through the `setup.path` confirmation. |
 | Updates, window | `src/main/updater.ts`, `src/main/window-state.ts` | electron-updater (download on find, restart to install, 30 s bound on a check); window position and size. |
-| Shared model | `src/shared/model.ts` | `ProjectRecord`, `Activity`, `EditOp` and the rest: type-only re-exports from `radar-blip`, so the renderer bundle never includes engine code. |
-| Views | `src/renderer/src/views/` | `PickUp`, `ProjectPage`, `Scope`, `Log`, `Settings`, `FirstRun`. |
-| Components | `src/renderer/src/components/` | `ContinueStrip`, `ProjectRow`, `NextCard`, `Queue`, `Editor`, `Scope`, `Digest`, `Palette`, `PickPopover`, `KeysSheet`, `TopBar`, `StatusBar`, `Toast`, `Banner`, atoms and glyphs. |
+| Shared model | `src/shared/model.ts` | `ProjectRecord`, `Activity`, `EditOp` and the rest: type-only re-exports from `radar-blip`, so disk access stays in main. The renderer imports only pure functions from the memory subpath. |
+| Project memory | `packages/blip-core/src/memory.ts` | Pure search, log prefixes and Markdown handoffs shared by the renderer and the CLI via `radar-blip/memory`. Keep this entry point browser-safe. |
+| Views | `src/renderer/src/views/` | `PickUp`, `ProjectPage`, `Scope`, `Log`, `Recall`, `Settings`, `FirstRun`. |
+| Components | `src/renderer/src/components/` | `ContinueStrip`, `ProjectRow`, `NextCard`, `Handoff`, `Queue`, `Editor`, `Scope`, `Digest`, `Palette`, `PickPopover`, `KeysSheet`, `TopBar`, `StatusBar`, `Toast`, `Banner`, atoms and glyphs. |
 | Stores | `src/renderer/src/store/` | `board.ts` (records from `projects.list` + events), `shell.ts` (view, selection, overlays, toasts). |
 | Logic | `src/renderer/src/lib/` | `derive.ts` (recency, groups, pickOrder, digest; pure, unit-tested), `scope.ts` (the scope layout; pure), `keymap.ts` (the one keymap table), `prompts.ts` (re-entry and catch-up prompts), `edits.ts`, `actions.ts`, `fuzzy.ts`, `prefs.ts`, `theme.ts`. |
-| Styles | `src/renderer/src/styles/` | `tokens.css` (the only file with colour values), `app.css`, `fonts.css`. See `docs/DESIGN.md`. |
+| Styles | `src/renderer/src/styles/` | `tokens.css` (the only file with colour values), `app.css`, `workspace.css`, `fonts.css`. See `docs/DESIGN.md`. |
 
 ## Conventions
 

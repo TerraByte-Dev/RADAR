@@ -8,7 +8,7 @@ import { parseSyncPayload, syncToOps } from '../src/core/sync.js';
 import { SKILL_STAMP } from '../src/setup.js';
 
 const read = (rel: string): string => readFileSync(fileURLToPath(new URL(`../../../skills/${rel}`, import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
-const FILES = { claude: read('claude/blip/SKILL.md'), codex: read('codex/blip.md') };
+const FILES = { claude: read('claude/blip/SKILL.md'), codex: read('codex/blip.md'), native: read('codex/blip/SKILL.md') };
 
 /** The sentence that hands fields to the owner: from "belong to the owner" / "owner decides" to the next full stop after it. */
 const ownerSentence = (text: string): string => /(?:[^.]*belong to the owner|The owner decides)[^.]*\./i.exec(text.replace(/\s+/g, ' '))![0];
@@ -31,6 +31,13 @@ const WORDS: Record<string, RegExp> = {
 };
 
 describe('the skill files', () => {
+  it('keeps native and prompt workflows in sync and uses the right attribution', () => {
+    const body = (s: string) => s.slice(s.indexOf(SKILL_STAMP));
+    expect(body(FILES.codex)).toBe(body(FILES.native));
+    expect(body(FILES.claude)).toBe(body(FILES.native).replace('--agent Codex', '--agent Claude'));
+    for (const text of Object.values(FILES)) expect(text).toContain('radar-blip brief --path "DIR" --json');
+  });
+
   it('SKILL.md is at most 60 lines and its description at most 220 characters', () => {
     expect(FILES.claude.trimEnd().split('\n').length).toBeLessThanOrEqual(60);
     const description = /^description: (.*)$/m.exec(FILES.claude)![1]!;

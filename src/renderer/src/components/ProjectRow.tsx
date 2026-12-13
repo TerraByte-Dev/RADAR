@@ -244,7 +244,9 @@ export function ProjectRow({ r, variant, selected, muted = false, owner, now, to
   // a click or double click on one of the row's buttons is the button's alone
   const onButton = (e: MouseEvent): boolean => !!(e.target as HTMLElement).closest('button')
   const select = (e: MouseEvent): void => {
-    if (!onButton(e)) onSelect(r.id)
+    if (onButton(e)) return
+    if ((e.target as HTMLElement).closest('.who, .open-row')) openProject(r)
+    else onSelect(r.id)
   }
   const open = (e: MouseEvent): void => {
     if (!onButton(e)) openProject(r)
@@ -256,7 +258,7 @@ export function ProjectRow({ r, variant, selected, muted = false, owner, now, to
       <div id={`opt-${r.id}`} role="option" aria-selected={selected} aria-label={rowName(r, owner, now, variant === 'continued', expands)}>
         <FocusMark focus={doc?.focus ?? false} />
       </div>
-      <div className="who" aria-hidden="true">
+      <div className="who" aria-hidden="true" title="Open project">
         <div className="nm" title={doc?.name}>
           {doc?.name ?? folderName(r.dir)}
         </div>
@@ -287,6 +289,7 @@ export function ProjectRow({ r, variant, selected, muted = false, owner, now, to
           </>
         )}
       </div>
+      <span className="open-row" title="Open project" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" /></svg></span>
       <Facts r={r} now={now} due={due} l2={variant !== 'continued'} />
       {expands && <Then r={r} owner={owner} muted={muted} />}
     </div>

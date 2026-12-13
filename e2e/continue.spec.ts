@@ -1,7 +1,6 @@
 // R4 (renderer spec 13): the Continue strip, Pick one for me, the digest and Resume on the
 // placeholder data set. One filled button whether nothing is selected, a row is, or the popover
-// is open; Pick walks pickOrder from [1] and never shows [0]; the strip stays 158px (152 under
-// 1180) with an 80-character title and eight detail lines, and the title stays whole.
+// is open; Pick walks pickOrder from [1] and never shows [0]; the card grows to fit with an 80-character title and eight detail lines, and the title stays whole.
 import { expect, test } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -159,7 +158,7 @@ test('the digest lists what moved since the last visit, never the Continue proje
 const TITLE = 'Rebuild the small widget from the size list so each size reads in a short glance'
 const DETAIL = Array.from({ length: 8 }, (_, i) => `Detail line ${i + 1}: check docs/widget-sizes.md size ${i + 1} on a real lock screen.`)
 
-test('the strip stays 158px (152 under 1180) with an 80-character title and eight detail lines, and the title stays whole', async () => {
+test('the card shows its controls with an 80-character title and eight detail lines, and the title stays whole', async () => {
   expect(TITLE).toHaveLength(80)
   const res = await a.page.evaluate(
     async ([title, detail]) => {
@@ -175,19 +174,20 @@ test('the strip stays 158px (152 under 1180) with an 80-character title and eigh
   // an edit's answer goes to the caller, not out as an event: the board reads the list again
   await a.page.reload()
   await expect(strip(a).locator('h3')).toHaveText(TITLE)
-  for (const [w, h, height] of [
-    [1280, 800, 158],
-    [900, 640, 152],
-    [1600, 900, 158]
+  for (const [w, h] of [
+    [1280, 800],
+    [900, 640],
+    [1600, 900]
   ] as const) {
     await a.size(w, h)
     const m = await strip(a).evaluate((el) => {
       const box = el.getBoundingClientRect()
       const t = (el.querySelector('h3') as HTMLElement).getBoundingClientRect()
-      return { height: box.height, titleInside: t.top >= box.top && t.bottom <= box.bottom - 1 }
+      const actions = Array.from(el.querySelectorAll('.c3 button'), (b) => b.getBoundingClientRect())
+      return { controlsInside: actions.length === 3 && actions.every((b) => b.bottom <= box.bottom && b.top >= t.bottom && b.left >= box.left && b.right <= box.right), titleInside: t.top >= box.top && t.bottom <= box.bottom - 1 }
     })
     if (process.env.RADAR_SHOTS_DIR) await strip(a).screenshot({ path: join(process.env.RADAR_SHOTS_DIR, `strip-80-${w}x${h}.png`) })
-    expect(Math.round(m.height), `${w}x${h}`).toBe(height)
+    expect(m.controlsInside, `${w}x${h}`).toBe(true)
     expect(m.titleInside, `${w}x${h}`).toBe(true)
   }
   await a.size(1280, 800)

@@ -3,11 +3,13 @@ import { mkdir, readdir, stat, unlink } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
 import { checkoutState, commitSubjects, computeActivity } from './activity.js';
+import { presenceOf, readLiveMarkers } from './agents/claude/live.js';
 import { CAPS, type BlipStatus, type Problem } from './core/schema.js';
 import { gitUserName, systemGit, type Git } from './git.js';
 import { readProject } from './io.js';
 import { dataDir, projectId } from './paths.js';
 import { setupStale } from './setup.js';
+import { recentDecisions, type Source } from './memory.js';
 import { readState } from './state.js';
 
 /** What an agent reads before it syncs: small enough to read every time, whatever the file's size. */
@@ -23,6 +25,9 @@ export interface Brief {
   now: string | null;
   status: BlipStatus;
   focus: boolean;
+  /** Recent Claude activity can include the caller's own session. Absence is not an idle guarantee. */
+  live?: boolean;
+  sessions?: number;
   due?: string;
   /** Open tasks in the file, listed or not. */
   open: number;
@@ -32,6 +37,10 @@ export interface Brief {
   omitted?: number;
   /** The newest two log entries. */
   log: { heading: string; bullets: string[] }[];
+  /** Up to three dated decisions across the log, including older sessions. */
+  decisions?: Source[];
+  /** Recent verification evidence, with the date and agent that recorded it. */
+  verified?: Source[];
   /** Work since the last sync or log entry. */
   since: { at: string | null; commits: number | null; subjects: string[]; files: number | null; dirty: boolean | null; branch: string | null };
   /** Errors, then the ones an agent can fix, then one line counting the rest. */
@@ -114,6 +123,19 @@ export function fitBrief(b: Brief, max: number = CAPS.BRIEF_MAX_BYTES): Brief {
     return n;
   };
   const steps: (() => void)[] = [
+    // Optional history gives way before any of the original brief fields.
+    () => {
+      if (b.verified) {
+        note('verified', b.verified.length);
+        delete b.verified;
+      }
+    },
+    () => {
+      if (b.decisions) {
+        note('decisions', b.decisions.length);
+        delete b.decisions;
+      }
+    },
     // 1. every log bullet and every task-1 detail line to 200 characters
     () => note('lines', b.log.reduce((n, e) => n + clipAll(e.bullets, LINE_MAX), 0) + (first?.detail ? clipAll(first.detail, LINE_MAX) : 0)),
     // 2. task-1 detail to 8 lines
@@ -199,14 +221,21 @@ export async function buildBrief(dir: string, opts: { git?: Git | null; now?: Da
   await sweepPayloads(tmp, now);
 
   const { lastSyncAt, dirtyAtSync } = await readState(id);
-  const [activity, owner, here] = await Promise.all([
+  const [activity, owner, here, markers] = await Promise.all([
     computeActivity(dir, { lastLogAt: doc.lastLogAt, lastSyncAt, dirtyAtSync, git, now }),
     ownerName(git),
     opts.worktree === undefined ? null : checkoutState(opts.worktree, git),
+    readLiveMarkers(),
   ]);
   const subjects = activity.source === 'git' && (activity.drift.commits ?? 0) > 0 ? await commitSubjects(dir, activity.drift.since, { git, now, max: SUBJECTS_MAX, dirtyAtSync }) : [];
 
+  const decisions = recentDecisions(doc.log);
+  const verified = recentDecisions(doc.log, 'verified');
+  const presence = presenceOf(dir, markers, now);
   const brief: Brief = {
+    ...(presence.live ? { live: true, sessions: presence.sessions } : {}),
+    ...(decisions.length ? { decisions } : {}),
+    ...(verified.length ? { verified } : {}),
     dir,
     rev,
     owner,

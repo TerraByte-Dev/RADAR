@@ -186,6 +186,18 @@ shows the heading as written when it cannot.
 
 Two entries may have the same heading. Nothing is merged.
 
+Two optional bullet prefixes make a choice or check easy to find in Recall. For example,
+`- Decision — Kept local timestamps to make cached data visible.` and
+`- Verified — Opened the cache offline and checked the displayed time.` These are ordinary
+bullets in a v3 file. They follow the same limits and never require a migration. The most recent
+three distinct decisions and three previous checks can appear in the agent brief even after the session drops out of its
+two-entry log window. Older choices remain historical records. A later entry can supersede one.
+
+The CLI accepts `decisions` and `verified` string arrays in the sync payload. It appends them
+to `log` in that order with the prefixes above, in a single entry. Send `now` with any of
+these fields. The combined entry has at most six bullets of 200 characters each, including
+the prefix. The whole payload is validated before the engine applies it.
+
 ---
 
 ## Everything else in the file

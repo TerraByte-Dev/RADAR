@@ -8,7 +8,7 @@ import { Button } from '../components/atoms'
 import { ScopeSvg } from '../components/Scope'
 import { register } from '../lib/actions'
 import { focusHeading } from '../lib/focus'
-import { claudeInstalled, firstRunChecklist, parseSetupDiff, type DiffFile } from '../lib/setup'
+import { claudeInstalled, codexInstalled, firstRunChecklist, parseSetupDiff, type DiffFile } from '../lib/setup'
 import { layout } from '../lib/scope'
 import { useBoard } from '../store/board'
 import { useShell } from '../store/shell'
@@ -189,18 +189,30 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
   // the button that moved the step is gone with it: focus goes to the new step's heading
   useEffect(focusHeading, [step])
   const [files, setFiles] = useState<DiffFile[] | null>(null)
+  const claude = claudeInstalled(checks)
+  const codex = codexInstalled(checks)
+  const [chosen, choose] = useState<'codex' | 'claude' | 'both' | null>(null)
+  const agent = chosen ?? (codex ? (claude ? 'both' : 'codex') : 'claude')
+  const target = agent === 'both' ? {} : { only: agent }
+  const label = agent === 'both' ? 'Claude Code and Codex' : agent === 'codex' ? 'Codex' : 'Claude Code'
   const [found, setFound] = useState<Found | null>(null)
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [written, setWritten] = useState(false)
   const busy = useRef(false)
-  const lines = firstRunChecklist(checks)
+  const [working, setWorking] = useState(false)
+  const lines = firstRunChecklist(checks).filter(({ title }) => {
+    if (agent === 'claude') return title !== 'BLIP for Codex'
+    if (agent === 'codex') return !title.includes('Claude Code') && title !== 'Three session hooks'
+    return true
+  })
   const done = (): void => useShell.getState().goBack()
 
   /** Runs `fn` unless a step is already in flight: a second press of a button does nothing. */
   const once = (fn: () => Promise<void>) => (): void => {
     if (busy.current) return
     busy.current = true
-    void fn().finally(() => (busy.current = false))
+    setWorking(true)
+    void fn().finally(() => { busy.current = false; setWorking(false) })
   }
 
   const find = async (): Promise<void> => {
@@ -211,21 +223,24 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
     setStep('found')
   }
 
-  const plan = async (): Promise<void> => {
-    const res = await window.radar.invoke('setup.run', { apply: false })
+  const plan = async (current: () => boolean): Promise<void> => {
+    const res = await window.radar.invoke('setup.run', { apply: false, ...target })
     if (!res.ok) return say(res.error.message)
-    setFiles(parseSetupDiff(res.data.diff))
+    if (current()) setFiles(parseSetupDiff(res.data.diff))
   }
 
   // Run setup again opens on the diff
   useEffect(() => {
-    if (initial === 'diff') void plan()
-  }, [initial])
+    if (initial !== 'diff' || !checks) return
+    let active = true
+    setFiles(null)
+    void plan(() => active)
+    return () => { active = false }
+  }, [initial, agent, !!checks])
 
   const connect = once(async () => {
-    // with Claude Code not installed there is nothing to connect: straight to the folder picker
-    if (!claudeInstalled(checks)) return find()
-    const res = await window.radar.invoke('setup.run', { apply: false })
+    if (!claude && !codex) return find()
+    const res = await window.radar.invoke('setup.run', { apply: false, ...target })
     if (!res.ok) return say(res.error.message)
     const f = parseSetupDiff(res.data.diff)
     if (f.length === 0) return find()
@@ -235,7 +250,7 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
 
   const write = once(async () => {
     const api = window.radar
-    const res = await api.invoke('setup.run', { apply: true })
+    const res = await api.invoke('setup.run', { apply: true, ...target })
     if (!res.ok) return say(res.error.message, 'Nothing was written.')
     // the PATH change is shown in the same diff and confirmed by the same press (spec 8.2, C.54)
     if (files?.some((f) => f.summary === 'PATH')) {
@@ -265,6 +280,16 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
   // ↵ is the screen's one filled button, as in a dialog; Esc on the diff and found steps is Cancel
   useEffect(() => register({ ...(primary ? { 'project.open': primary } : {}), ...(step === 'start' ? {} : { 'nav.back': cancel }) }), [primary, step, back])
 
+  const agentSelect = claude && codex && (
+    <label className="agent-select">
+      Install BLIP for
+      <select disabled={working} value={agent} onChange={(e) => { setFiles(null); choose(e.target.value as typeof agent) }}>
+        <option value="both">Claude Code and Codex</option>
+        <option value="codex">Codex only</option>
+        <option value="claude">Claude Code only</option>
+      </select>
+    </label>
+  )
   const caption =
     step === 'found' && found?.found.length
       ? `${ticked.size} blips are about to appear.`
@@ -281,14 +306,15 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
           <>
             <h1>Nothing on the scope yet.</h1>
             <p className="lede">
-              RADAR shows every project you are building, read from a BLIP.md that your coding agent keeps current. One step sets that up and finds the projects
-              you already have.
+              Each project keeps a local BLIP.md with its current state, next step and session history. Pick up where you left off, search past decisions with Recall, or copy a handoff for your agent.
             </p>
+            {agentSelect}
             <div className="go">
               <Button variant="primary" size="lg" caps="Enter" onClick={connect}>
-                Connect to Claude Code and find my projects
+                {agent === 'both' ? 'Review setup' : claude || codex ? 'Connect to ' + label + ' and find my projects' : 'Find my projects'}
               </Button>
             </div>
+            {(claude || codex) && <button type="button" className="solo-link" onClick={skip}>Find projects without setup</button>}
             <ul className="chk" aria-label="What this does">
               {lines.map((l) => (
                 <li key={l.title}>
@@ -312,7 +338,8 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
         )}
         {step === 'diff' && (
           <>
-            <div className="lab">Connect to Claude Code</div>
+            <div className="lab">Connect to {label}</div>
+            {back && agentSelect}
             <h1 className="mt-2">Here is exactly what RADAR will write.</h1>
             {files === null ? null : files.length === 0 ? (
               <p className="lede">Already set up. There is nothing to write.</p>
@@ -326,7 +353,7 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
             <div className="confirm">
               {files !== null && files.length > 0 && (
                 <p className="assure">
-                  <b>Nothing is written until you confirm.</b> A copy of settings.json is kept beside it first.
+                  <b>Nothing is written until you confirm.</b> {agent !== 'codex' && 'An existing settings.json is backed up first.'}
                 </p>
               )}
               <div className="go mt-4">
@@ -337,7 +364,7 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
                 )}
                 {files !== null && files.length > 0 && (
                   <Button size="lg" onClick={skip}>
-                    Skip the hooks
+                    {agent === 'codex' ? 'Skip setup' : 'Skip the hooks'}
                   </Button>
                 )}
                 <Button size="lg" onClick={cancel}>
@@ -347,7 +374,7 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
             </div>
             {!back && (
               <p className="fine">
-                Skip the hooks and RADAR still works: you find your projects next, and run /blip by hand when you want a file brought up to date.
+                You can use the board on its own and connect BLIP later in Settings.
               </p>
             )}
           </>
@@ -356,7 +383,8 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
           found &&
           (found.found.length === 0 ? (
             <>
-              <h1>No BLIP.md under {found.dir}.</h1>
+              <h1>No BLIP.md found.</h1>
+              <p className="found-path">{found.dir}</p>
               <p className="lede">
                 {found.truncated ? 'Stopped after 20,000 folders; pick a narrower one to be sure. ' : ''}Pick another folder, or start tracking one: RADAR
                 writes a new BLIP.md there.
@@ -373,9 +401,10 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
           ) : (
             <>
               <h1>
-                Found {found.found.length} {found.found.length === 1 ? 'project' : 'projects'} under {found.dir}.
+                Found {found.found.length} {found.found.length === 1 ? 'project' : 'projects'}
               </h1>
-              <p className="lede">Each one already has a BLIP.md. Untick anything you do not want on the board; nothing is written to any of them.</p>
+              <p className="found-path">{found.dir}</p>
+              <p className="lede">Each project already has a BLIP.md. Choose which ones to track. The files stay as they are.</p>
               {found.truncated && <p className="lede">Stopped after 20,000 folders; pick a narrower one to be sure.</p>}
               <FoundList
                 found={found}
@@ -400,7 +429,7 @@ export function FirstRun({ initial = 'start', back = false }: { initial?: Step; 
               </div>
               {(written || lines[3]?.done) && (
                 <p className="fine">
-                  Claude Code is connected. From now on an agent keeps each BLIP.md current at the end of a session; you never fill anything in.
+                  {label} is connected. Ask your agent to sync meaningful progress with BLIP at the end of a session.
                 </p>
               )}
             </>

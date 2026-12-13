@@ -16,6 +16,7 @@ const VIEWS = [
   ['home', '1'],
   ['scope', '2'],
   ['log', '3'],
+  ['recall', '4'],
   ['settings', 'Control+,']
 ] as const
 
@@ -40,7 +41,7 @@ test.beforeAll(async () => {
   await a.page.locator('.cont').waitFor()
 })
 test.afterAll(async () => {
-  await a?.close()
+  if (a && !a.page.isClosed()) await a.close()
 })
 
 for (const theme of ['dark', 'light'] as const) {
@@ -60,6 +61,11 @@ for (const theme of ['dark', 'light'] as const) {
         const file = `${name}${theme === 'light' ? '-light' : ''}-${w}x${h}.png`
         await a.page.screenshot({ path: join(out as string, file) })
         if (name === 'scope') await a.page.keyboard.press('Escape')
+        if (name === 'home') {
+          await a.page.getByRole('button', { name: 'How to use BLIP' }).click()
+          await a.page.screenshot({ path: join(out as string, 'guide-' + file) })
+          await a.page.getByRole('button', { name: 'Close guide' }).click()
+        }
       }
       // Pick one for me, as radar-design/final/shots/home-pick-*
       await a.page.keyboard.press('1')
@@ -109,6 +115,12 @@ for (const theme of ['dark', 'light'] as const) {
       await a.page.evaluate(() => scrollTo(0, 0))
       await a.page.mouse.move(0, h - 1)
       await a.page.screenshot({ path: join(out as string, `detail${theme === 'light' ? '-light' : ''}-${w}x${h}.png`) })
+      await a.page.getByRole('button', { name: 'Preview handoff' }).click()
+      await a.page.locator('dialog.handoff').waitFor()
+      await a.page.screenshot({ path: join(out as string, `handoff${theme === 'light' ? '-light' : ''}-${w}x${h}.png`) })
+      await a.page.keyboard.press('Escape')
+      await a.page.locator('dialog.handoff').waitFor({ state: 'detached' })
+      await a.page.locator('main h1').focus()
       if (w === 1280) {
         const flow = await a.page.addStyleTag({ content: '.foot{position:static!important}' })
         await a.page.screenshot({ path: join(out as string, `detail-full${theme === 'light' ? '-light' : ''}-1280.png`), fullPage: true })
@@ -133,6 +145,7 @@ for (const theme of ['dark', 'light'] as const) {
 // The 40-project overflow set on the Scope, as radar-design/final/shots/scope-40-*. The demo's 40
 // is the mockup's 24 plus its own synthetic 16, so only the 24 sit where the mockup has them.
 test('the Scope with 40 projects', async () => {
+  await a.close()
   const b = await launch({ world: makeWorld({ demo: true, extra: true }) })
   try {
     await b.page.emulateMedia({ reducedMotion: 'reduce' })

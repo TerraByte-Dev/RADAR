@@ -14,7 +14,7 @@ const Lines = ({ lines }: { lines: DigestLine[] }): JSX.Element => (
     {lines.map((l) => (
       <li key={l.id}>
         <span>
-          <b>{l.name}</b>
+          <button type="button" onClick={() => useShell.getState().go({ view: 'project', id: l.id })}><b>{l.name}</b></button>
           {'  '}
           {l.text}
         </span>

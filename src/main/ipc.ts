@@ -93,7 +93,7 @@ export const validators: Validators = {
   'system.reveal': (x) => shape(x, ['id']) && id(x.id),
   'system.openInEditor': (x) => shape(x, ['id']) && id(x.id),
   'setup.status': none,
-  'setup.run': (x) => shape(x, ['apply']) && typeof x.apply === 'boolean',
+  'setup.run': (x) => shape(x, ['apply'], ['only']) && typeof x.apply === 'boolean' && (x.only === undefined || x.only === 'claude' || x.only === 'codex'),
   'setup.path': (x) => shape(x, ['apply']) && typeof x.apply === 'boolean',
   'app.info': none,
   'window.titleBar': (x) => shape(x, ['color', 'symbolColor']) && color(x.color) && color(x.symbolColor),
@@ -205,9 +205,9 @@ export function createRoutes(deps: RouteDeps): Routes {
       return { opened: await openInEditor(dir, deps.shell, deps.editor) }
     },
     'setup.status': async () => ({ checks: await runDoctor(doctorOpts()) }),
-    'setup.run': async ({ apply }) => {
+    'setup.run': async ({ apply, only }) => {
       const { targets, shim } = deps.setup
-      const plan = await planSetup(targets, shim ? { shim } : {})
+      const plan = await planSetup(targets, { ...(shim ? { shim } : {}), ...(only ? { only } : {}) })
       const applied = devApply(apply) && plan.changed
       if (applied) await applySetup(plan)
       // Spec 5.4: the PATH change is shown in this diff; it is applied by setup.path (Appendix C).

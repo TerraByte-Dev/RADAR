@@ -4,6 +4,7 @@ import { PROJECT_OPTIONS, projectDir, worktreeOf, type Command } from '../shared
 function render(b: Brief): string[] {
   const out = [`${b.name}${b.focus ? '  ★' : ''}  [${b.status}]${b.due ? `  due ${b.due}` : ''}`, b.dir, `rev ${b.rev}${b.owner ? `   owner ${b.owner}` : ''}`];
   out.push(`now   ${b.now ?? '(not set)'}`);
+  if (b.live) out.push('live  ' + b.sessions + ' recent Claude session(s), possibly including yours');
   const s = b.since;
   const work = [s.commits !== null ? `${s.commits} commit${s.commits === 1 ? '' : 's'}` : null, s.files !== null ? `${s.files} file${s.files === 1 ? '' : 's'} changed` : null, s.dirty ? 'uncommitted changes' : null, s.branch ? `on ${s.branch}` : null].filter(Boolean);
   out.push('', `Since ${s.at ?? 'the last 30 days'}: ${work.join(', ') || 'nothing to report'}`);
@@ -14,6 +15,8 @@ function render(b: Brief): string[] {
     for (const d of t.detail ?? []) out.push(`       ${d}`);
   }
   if (b.omitted) out.push(`     … ${b.omitted} more: radar-blip show`);
+  if (b.decisions?.length) out.push('', 'Recorded decisions', ...b.decisions.map((d) => '  ' + d.heading + ' · ' + d.text));
+  if (b.verified?.length) out.push('', 'Previously verified', ...b.verified.map((d) => '  ' + d.heading + ' · ' + d.text));
   if (b.log.length) out.push('', 'Log');
   for (const e of b.log) {
     out.push(`  ${e.heading}`);

@@ -52,7 +52,7 @@ export function run(id: KeyId, key?: string): boolean {
 const REPEATS: KeyId[] = ['list.move', 'scope.move']
 
 const isTextField = (t: EventTarget | null): boolean =>
-  t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button'].includes((t as HTMLInputElement).type)))
+  t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button'].includes((t as HTMLInputElement).type)))
 
 /** A focused control that Enter or Space activates: the key is the control's, not the keymap's. */
 const ACTIVATES = 'button, a[href], summary, select, input, [role=button], [role=link], [role=radio], [role=checkbox], [role=tab], [role=menuitem]'

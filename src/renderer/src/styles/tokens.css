@@ -3,37 +3,40 @@
    default; light is `data-theme="light"` on <html>, a token swap only. */
 
 :root {
-  --bg: #050706;
-  --bg-1: #0a0e0c;
-  --bg-2: #101513;
-  --bg-3: #181f1b;
-  --zone: #0d1210;
-  --line: #1d2a24;
-  --line-2: #2f4639;
-  --fg: #f1f5f2;
-  --fg-2: #d0d8d3;
-  --fg-3: #a6b3ab;
-  --acc: #00ff88;
-  --acc-ink: #00ff88;
-  --acc-fill: #00ff88;
-  --on-acc: #04130b;
-  --acc-deep: rgba(0, 255, 136, 0.34);
+  --bg: #0d1118;
+  --bg-1: #141b25;
+  --bg-2: #1b2431;
+  --bg-3: #242f3e;
+  --zone: #102426;
+  --ice: #99befc;
+  --sand: #f7c77d;
+  --beam: rgba(65, 222, 182, 0.23);
+  --line: #26303d;
+  --line-2: #374558;
+  --fg: #f2f6fa;
+  --fg-2: #c5cfdd;
+  --fg-3: #9aaabd;
+  --acc: #52e2b5;
+  --acc-ink: #62e8c0;
+  --acc-fill: #58e2b9;
+  --on-acc: #08261e;
+  --acc-deep: rgba(66, 227, 176, 0.24);
   --acc-kbd: rgba(4, 19, 11, 0.12);
   --acc-kbd-line: rgba(4, 19, 11, 0.3);
-  --acc-wash: rgba(0, 255, 136, 0.08);
-  --acc-line: rgba(0, 255, 136, 0.32);
+  --acc-wash: rgba(66, 227, 176, 0.09);
+  --acc-line: rgba(66, 227, 176, 0.30);
   --glow: 0 0 10px rgba(0, 255, 136, 0.45);
   --glow-f: drop-shadow(0 0 4px rgba(0, 255, 136, 0.55));
-  --scan: rgba(0, 255, 136, 0.045);
-  --bar-1: #181f1b;
-  --bar-2: #101513;
-  --scrim: rgba(2, 4, 3, 0.66);
+  --scan: transparent;
+  --bar-1: #1b2632;
+  --bar-2: #19212b;
+  --scrim: rgba(3, 7, 12, 0.7);
   --shadow: 0 18px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--line-2);
 
   /* type (1.2) */
-  --display: 'VT323', 'IBM Plex Mono', ui-monospace, monospace;
+  --display: var(--body);
   --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  --body: var(--mono);
+  --body: 'Inter', system-ui, sans-serif;
   --track: -0.01em;
   /* structural labels: uppercase at the sites' label tracking (owner decision, issue 14.16) */
   --label-track: 0.08em;
@@ -45,9 +48,9 @@
   --s4: 16px;
   --s5: 24px;
   --s6: 32px;
-  --r1: 2px;
-  --r2: 3px;
-  --r3: 4px;
+  --r1: 7px;
+  --r2: 10px;
+  --r3: 15px;
   --t-fast: 90ms;
   --t-base: 160ms;
   --t-slow: 240ms;
@@ -57,31 +60,34 @@
 /* Light is the site's printed verdict: dark phosphor ink on paper. Every green goes to ink,
    the button fill included (owner decision, issue 14.18). */
 :root[data-theme='light'] {
-  --bg: #f2f4ee;
-  --bg-1: #fafbf7;
-  --bg-2: #e7ebe3;
-  --bg-3: #dae0d6;
-  --zone: #edf1e9;
-  --line: #d5dbd1;
-  --line-2: #b4beb1;
-  --fg: #06180f;
-  --fg-2: #2c3b32;
-  --fg-3: #4e5d55;
-  --acc: #00854a;
-  --acc-ink: #006b3a;
-  --acc-fill: #006b3a;
-  --on-acc: #fafbf7;
-  --acc-deep: #03301b;
+  --bg: #f5f7fa;
+  --bg-1: #ffffff;
+  --bg-2: #eff3f7;
+  --bg-3: #e5ebf2;
+  --zone: #e7f6f2;
+  --ice: #315b9a;
+  --sand: #85520e;
+  --beam: rgba(0, 148, 111, 0.13);
+  --line: #dde4eb;
+  --line-2: #c6d1dc;
+  --fg: #141f31;
+  --fg-2: #38465a;
+  --fg-3: #536279;
+  --acc: #008365;
+  --acc-ink: #00694f;
+  --acc-fill: #007258;
+  --on-acc: #ffffff;
+  --acc-deep: #093d30;
   --acc-kbd: rgba(250, 251, 247, 0.14);
   --acc-kbd-line: rgba(250, 251, 247, 0.45);
-  --acc-wash: rgba(0, 133, 74, 0.08);
-  --acc-line: rgba(0, 107, 58, 0.42);
+  --acc-wash: rgba(0, 132, 96, 0.08);
+  --acc-line: rgba(0, 132, 96, 0.3);
   --glow: none;
   --glow-f: none;
   --scan: transparent;
-  --bar-1: #ecefe8;
-  --bar-2: #e3e8df;
-  --scrim: rgba(30, 40, 34, 0.34);
+  --bar-1: #f5f7fa;
+  --bar-2: #f0f4f8;
+  --scrim: rgba(25, 34, 48, 0.40);
   --shadow: 0 18px 50px rgba(20, 40, 30, 0.18), 0 0 0 1px var(--line-2);
 }
 

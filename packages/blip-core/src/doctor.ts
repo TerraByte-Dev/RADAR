@@ -5,7 +5,7 @@ import { findGitBinary, systemGit, type Git } from './git.js';
 import { readProject } from './io.js';
 import { blipPath, projectKey } from './paths.js';
 import { listProjects } from './registry.js';
-import { ANY_STAMP_RE, HOOK_EVENTS, SKILL_STAMP, claudeSkillPath, codexSkillPath, defaultTargets, hookEntries, hookProblems, radarHook, settingsPath, shimPath, type Targets } from './setup.js';
+import { ANY_STAMP_RE, HOOK_EVENTS, SKILL_STAMP, claudeSkillPath, codexSkillPath, nativeSkillPath, defaultTargets, hookEntries, hookProblems, radarHook, settingsPath, shimPath, type Targets } from './setup.js';
 
 /** `radar-blip doctor` (spec 5.5): one line per check, ok / warn / fail. */
 
@@ -142,6 +142,20 @@ function gitDirOf(dir: string): string | null {
   }
 }
 
+function codexCheck(t: Targets): Check {
+  const prompt = skillCheck('skill-codex', codexSkillPath(t), existsSync(t.codexDir), 'warn', 'Codex');
+  if (prompt.level !== 'ok' || !existsSync(t.codexDir)) return prompt;
+  const native = nativeSkillPath(t);
+  try {
+    if (existsSync(native) && !ANY_STAMP_RE.test(readFileSync(native, 'utf8'))) {
+      return { id: 'skill-codex', level: 'warn', message: 'Custom Codex skill preserved at ' + native + '. Check that it uses the current prompt.' };
+    }
+  } catch {
+    return { id: 'skill-codex', level: 'warn', message: 'Cannot read the Codex skill at ' + native };
+  }
+  return skillCheck('skill-codex', native, true, 'warn', 'Codex');
+}
+
 /** Every check, in the order of spec 5.5. Reads only. */
 export async function runDoctor(opts: DoctorOptions = {}): Promise<Check[]> {
   const t = opts.targets ?? defaultTargets();
@@ -152,7 +166,7 @@ export async function runDoctor(opts: DoctorOptions = {}): Promise<Check[]> {
     nodeCheck(opts.nodeVersion ?? process.versions.node),
     git ? { id: 'git', level: 'ok', message: findGitBinary(env.PATH ?? env.Path ?? '') ?? 'found' } : { id: 'git', level: 'warn', message: 'git was not found: activity falls back to file times' },
     skillCheck('skill-claude', claudeSkillPath(t), existsSync(t.claudeDir), 'fail', 'Claude Code'),
-    skillCheck('skill-codex', codexSkillPath(t), existsSync(t.codexDir), 'warn', 'Codex'),
+    codexCheck(t),
     hooksCheck(t),
   ];
 

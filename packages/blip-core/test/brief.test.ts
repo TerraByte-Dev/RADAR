@@ -31,6 +31,21 @@ function longEntryFile(): string {
 }
 
 describe('brief', () => {
+  it('includes only the number of live sessions for this folder and lets old markers expire', async () => {
+    const dir = project();
+    const transcriptPath = join(data, 'test-transcript');
+    const live = join(data, 'live');
+    mkdirSync(live, { recursive: true });
+    writeFileSync(transcriptPath, 'session content');
+    for (const [id, cwd] of [['a', dir], ['b', dir], ['c', project()]] as const) {
+      writeFileSync(join(live, id + '.json'), JSON.stringify({ cwd, transcriptPath }));
+    }
+    const b = await buildBrief(dir, { git: null });
+    expect(b).toMatchObject({ live: true, sessions: 2 });
+    expect(JSON.stringify(b)).not.toContain('test-transcript');
+    expect(await buildBrief(dir, { git: null, now: new Date(Date.now() + 600_000) })).not.toHaveProperty('live');
+  });
+
   it('on the 95-task fixture: under 8 KB, every title, rev, owner and a payload path under <data>/tmp', async () => {
     const dir = project(v3('v2/queue-95.md'));
     const doc = (await readProject(dir)).file.doc();

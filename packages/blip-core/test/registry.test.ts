@@ -179,6 +179,18 @@ describe('findProjects', () => {
     expect((await findProjects(root)).dirs).toEqual([join(root, 'lower')]);
   });
 
+  it('skips the stamped Codex prompt in discovery and when resolving an ancestor', async () => {
+    const root = project();
+    const skill = join(root, 'codex');
+    mkdirSync(skill);
+    writeFileSync(join(skill, 'blip.md'), '---\ndescription: prompt\n---\n<!-- radar-blip-skill v2 -->\n');
+    expect(resolveProject(skill)).toBe(root);
+    expect((await findProjects(root)).dirs).toEqual([root]);
+    writeFileSync(join(skill, 'BLIP.md'), '---\nblip: 3\n---\n');
+    expect(resolveProject(skill)).toBe(skill);
+    expect((await findProjects(root)).dirs).toContain(skill);
+  });
+
   it('stops at depth 12', async () => {
     const root = join(tmp(), 'workspace');
     const levels = Array.from({ length: 13 }, (_, i) => `d${i + 1}`);

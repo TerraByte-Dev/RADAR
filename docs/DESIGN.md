@@ -14,10 +14,11 @@ other CSS or TSX file may name a colour (`styles.test.ts`).
 | Surfaces, darkest to lightest | `--bg`, `--bg-1`, `--bg-2`, `--bg-3`, `--zone` (the scope's disc) |
 | Rules | `--line`, `--line-2` |
 | Text | `--fg`, `--fg-2`, `--fg-3` |
-| Accent | `--acc` (dark `#00FF88`), `--acc-ink` (text), `--acc-fill` (the filled button), `--on-acc` (text on it), `--acc-wash`, `--acc-line`, `--acc-deep` |
+| Accent | `--acc` (dark `#52e2b5`), `--acc-ink` (text), `--acc-fill` (the filled button), `--on-acc` (text on it), `--acc-wash`, `--acc-line`, `--acc-deep` |
+| Secondary text | `--ice` for verification and project tags, `--sand` for decisions and owner steps |
 | Effects | `--glow`, `--glow-f`, `--scan`, `--shadow`, `--scrim` |
 | Spacing | `--s1`…`--s6`: 4, 8, 12, 16, 24, 32 px |
-| Radii | `--r1`…`--r3`: 2, 3, 4 px |
+| Radii | `--r1`…`--r3`: 7, 10, 15 px |
 | Motion | `--t-fast` 90 ms, `--t-base` 160 ms, `--t-slow` 240 ms, `--ease` |
 
 **Dark is the default.** Light is `data-theme="light"` on `<html>` and is a token swap only: the
@@ -31,12 +32,17 @@ the native window controls take the theme's colours through the `window.titleBar
 
 ## Type
 
-Two faces, bundled in `src/renderer/src/assets/fonts/` under the SIL Open Font License 1.1 (the
-licences ship in the installer's `licenses/` folder):
+Inter is the variable face for headings, text and controls. IBM Plex Mono is reserved for
+the radar, file paths, times and keycaps. VT323 remains bundled for legacy assets. All
+three use the SIL Open Font License 1.1 and ship with their licences.
 
-- **IBM Plex Mono** 400, 500 and 600 (`--mono`, also `--body`): everything you read.
-- **VT323** (`--display`): the wordmark and headings, only at 22 px and up, in sentence case and
-  never in green.
+## Navigation
+
+Above 1180 px, a collapsible sidebar holds the four views, pinned projects, Add projects,
+Shortcuts and Settings. Narrow windows use tabs. A name opens the project. Selecting
+the task reveals actions. The board search filters project names, tags, summaries and next
+steps. The command palette covers all projects and actions, and Recall searches the underlying
+records. The Continue card grows with its content. One-line density stays compact.
 
 Every `@font-face` uses `font-display: block`, and nothing loads a font from outside the bundle.
 
@@ -57,9 +63,17 @@ DOM, no canvas, no measuring, so the layout is identical in tests and in the app
 - **Bearing** is one of 46 slots, given to a project the first time it is drawn and stored, so a
   project never moves round the dial.
 - Paused projects are hollow where their last work puts them; archived ones sit hollow on the
-  rim. The reticle (focus pins) and the live ring (an agent session) are the only green marks.
+  rim. The reticle marks focus pins and the live ring marks an agent session. The stationary sweep and dial ticks are decorative.
 - Labels take advance widths from a built-in table; names that do not fit are listed as
   *Tucked away* rather than overlapping.
+
+## Project memory
+
+The board filters narrow the list and its keyboard targets. Scope always shows the full board.
+Recall reads visible, parseable project records already in memory. Selections keep project ids, revisions
+and result positions in memory across views. The app drops excerpts when the BLIP changes or
+leaves the visible board. A handoff preview
+uses a native modal dialog, keeping typing and keyboard shortcuts out of the underlying queue.
 
 ## Accessibility
 

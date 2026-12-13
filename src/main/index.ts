@@ -93,8 +93,8 @@ function createWindow(): void {
     // The renderer draws the top bar; the native window controls sit over its right end
     // (138px reserved there), recoloured by the renderer's theme through window.titleBar.
     titleBarStyle: 'hidden',
-    ...(process.platform === 'darwin' ? {} : { titleBarOverlay: { color: '#050706', symbolColor: '#A6B3AB', height: 43 } }),
-    backgroundColor: '#050706',
+    ...(process.platform === 'darwin' ? {} : { titleBarOverlay: { color: '#0d1118', symbolColor: '#9aaabd', height: 43 } }),
+    backgroundColor: '#0d1118',
     // A packaged resource: `build/` is not inside the asar.
     icon: isDev ? join(app.getAppPath(), 'build/icon.png') : join(process.resourcesPath, 'icon.png'),
     autoHideMenuBar: true,

@@ -60,7 +60,7 @@ describe('ScopeSvg (7.3)', () => {
   })
 
   it('each blip is a button named for its project; on the home panel the panel is the link and blips are not', () => {
-    expect(html).toContain('role="button" aria-label="Tidewatch, agent session live, focus, last worked today"')
+    expect(html).toContain('role="button" aria-label="Tidewatch live, agent session live, focus, last worked today"')
     const panel = renderToStaticMarkup(createElement(ScopeSvg, { L: layout(SET, { ...HOME_PANEL, keep: ['live'] }), box: HOME_PANEL }))
     expect(panel).toContain('aria-hidden="true"')
     expect(panel).not.toMatch(/tabindex|role="button"/)

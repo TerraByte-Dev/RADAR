@@ -1,0 +1,130 @@
+import { expect, test } from '@playwright/test'
+import { launch, type App } from './harness'
+
+let a: App
+test.beforeAll(async () => {
+  a = await launch({ demo: true, size: [1280, 800] })
+  await a.page.locator('.cont').waitFor()
+})
+test.afterAll(async () => { await a?.close() })
+
+const clipboard = () => a.app.evaluate(({ clipboard }) => clipboard.readText())
+
+test('the sidebar, board search and project names offer direct routes', async () => {
+  const { page } = a
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await expect(page.locator('.pinned')).toBeHidden()
+  await page.reload()
+  await page.locator('.cont').waitFor()
+  await expect(page.locator('.pinned')).toBeHidden()
+  await page.getByRole('button', { name: 'Show sidebar' }).click()
+  await page.locator('.pinned button', { hasText: 'Tidewatch' }).click()
+  await expect(page.locator('main h1')).toHaveText('Tidewatch')
+  await page.getByRole('button', { name: 'Go back' }).click()
+  const find = page.getByRole('searchbox', { name: 'Find a project' })
+  await find.fill('cloud glide')
+  await expect(page.locator('.row .nm')).toHaveText(['Cloud Glide'])
+  await find.press('Enter')
+  await expect(page.locator('main h1')).toHaveText('Cloud Glide')
+  await page.keyboard.press('Escape')
+  await expect(find).toHaveValue('cloud glide')
+  await page.getByRole('button', { name: 'Clear project search' }).click()
+  await page.locator('.row .nm', { hasText: 'Cloud Glide' }).click()
+  await expect(page.locator('main h1')).toHaveText('Cloud Glide')
+  await page.getByRole('button', { name: 'RADAR home' }).click()
+})
+
+test('filtering leaves keyboard actions scoped to visible projects', async () => {
+  const { page } = a
+  await page.getByRole('button', { name: 'Needs you', exact: true }).click()
+  await expect(page.locator('.cont')).toHaveCount(0)
+  await page.keyboard.press('p')
+  await expect(page.locator('.pick')).toHaveCount(0)
+  await expect(page.locator('.row .nm').first()).toHaveText('Harbor Lantern')
+  await page.keyboard.press('j')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('main h1')).toHaveText('Harbor Lantern')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Show all', exact: true }).click()
+  await expect(page.locator('.cont')).toBeVisible()
+})
+
+test('Recall assembles excerpts across searches and keeps the original revision', async () => {
+  const { page } = a
+  await page.keyboard.press('4')
+  const query = page.getByRole('searchbox')
+  await expect(query).toBeFocused()
+  await query.fill('cached timestamp')
+  await page.getByRole('button', { name: 'Decision', exact: true }).click()
+  await page.locator('.result input').check()
+  await query.fill('fixed seed')
+  await page.locator('.result input').check()
+  await page.getByRole('button', { name: 'Copy selection' }).click()
+  await expect.poll(clipboard).toContain('cached tides')
+  expect(await clipboard()).toMatch(/BLIP.md @ [0-9a-f]{16}/)
+  expect(await clipboard()).toContain('fixed seed')
+  await page.locator('.result button', { hasText: 'Cloud Glide' }).click()
+  await expect(page.locator('main h1')).toHaveText('Cloud Glide')
+  await page.keyboard.press('Escape')
+  await expect(query).toHaveValue('fixed seed')
+  await expect(page.locator('.clipping')).toHaveCount(2)
+  await expect(page.locator('.result input')).toBeChecked()
+})
+
+test('record a decision, find it in this BLIP, preview a read-only handoff and copy exactly that text', async () => {
+  const { page } = a
+  await page.locator('.tabs button', { hasText: 'Pick up' }).click()
+  await page.locator('.row', { hasText: 'Homelab board' }).first().dblclick()
+  await page.getByRole('button', { name: '+ Decision', exact: true }).click()
+  const editor = page.getByRole('textbox', { name: 'Decision', exact: true })
+  await editor.fill('Use harbour time on all clocks.')
+  await editor.press('Enter')
+  await expect(page.locator('.last-decision')).toContainText('harbour time')
+  await page.locator('.last-decision').click()
+  await expect(page.locator('.result').first()).toContainText('harbour time')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Preview handoff' }).click()
+  const modal = page.getByRole('dialog')
+  await modal.getByRole('radio', { name: 'Read-only review' }).click()
+  const preview = modal.getByRole('textbox')
+  await expect(preview).toHaveValue(/harbour time/)
+  await modal.getByLabel('Following tasks').uncheck()
+  await expect(preview).not.toHaveValue(/Then ·/)
+  const text = await preview.inputValue()
+  expect(text).toContain('Leave all files untouched')
+  await modal.getByRole('button', { name: 'Copy handoff' }).click()
+  // Windows stores native clipboard lines as CRLF. A textarea always reports LF.
+  await expect.poll(async () => (await clipboard()).replace(/\r\n/g, '\n')).toBe(text)
+  await expect(modal).toHaveCount(0)
+})
+
+test('the guide leads to decisions and the palette passes a search into Recall', async () => {
+  const { page } = a
+  await page.locator('.tabs button', { hasText: 'Pick up' }).click()
+  await page.getByRole('button', { name: 'How to use BLIP' }).click()
+  await expect(page.locator('#blip-guide')).toContainText('/blip')
+  await page.getByRole('button', { name: /Find past decisions/ }).click()
+  await expect(page.getByRole('button', { name: 'Decision', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  const clear = page.getByRole('button', { name: 'Clear', exact: true })
+  if (await clear.count()) await clear.click()
+  for (const project of ['Tidewatch', 'Cloud Glide']) {
+    await page.locator('.result', { hasText: project }).first().getByRole('checkbox').check()
+  }
+  await page.keyboard.press('Control+k')
+  await page.locator('.pal input').fill('fixed seed for repeatable')
+  await expect(page.locator('.pal')).toContainText('Search BLIPs')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('searchbox')).toHaveValue('fixed seed for repeatable')
+  await expect(page.locator('.result')).toHaveCount(1)
+  await expect(page.locator('.result')).toContainText('Cloud Glide')
+  // Updating a source drops only its old excerpts, even when the edit happens on a different page.
+  await page.locator('.result button', { hasText: 'Cloud Glide' }).click()
+  await page.getByRole('button', { name: '+ Verified', exact: true }).click()
+  const editor = page.getByRole('textbox', { name: 'Verified', exact: true })
+  await editor.fill('Repeated the valley test.')
+  await editor.press('Enter')
+  await expect(page.locator('.tl')).toContainText('Repeated the valley test.')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.clipping')).toHaveCount(1)
+  await expect(page.locator('.clipping')).toContainText('Tidewatch')
+})

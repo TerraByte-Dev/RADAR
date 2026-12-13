@@ -50,13 +50,13 @@ describe('fonts', () => {
     .filter((f) => f.endsWith('.css'))
     .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => ({ file: f, rule: m[0] })))
 
-  it('bundles the seven faces and both licences', () => {
-    const want = ['400', '500', '600'].flatMap((w) => [`IBMPlexMono-${w}.woff2`, `IBMPlexMono-${w}-arrows.woff2`]).concat('VT323-400.woff2', 'OFL-IBMPlexMono.txt', 'OFL-VT323.txt')
+  it('bundles the variable text face, instrument faces and their licences', () => {
+    const want = ['400', '500', '600'].flatMap((w) => [`IBMPlexMono-${w}.woff2`, `IBMPlexMono-${w}-arrows.woff2`]).concat('Inter-latin.woff2', 'OFL-Inter.txt', 'VT323-400.woff2', 'OFL-IBMPlexMono.txt', 'OFL-VT323.txt')
     expect(readdirSync(FONTS).sort()).toEqual(want.sort())
   })
 
   it('every @font-face source is one of those files, with font-display: block', () => {
-    expect(faces).toHaveLength(7)
+    expect(faces).toHaveLength(8)
     for (const { file, rule } of faces) {
       expect(rule).toMatch(/font-display:\s*block/)
       const urls = [...rule.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map((m) => m[1])

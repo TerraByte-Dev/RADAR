@@ -156,8 +156,9 @@
     color: var(--fg);
   }
   .tabs button[aria-current='page'] {
-    color: var(--fg);
-    border-bottom-color: var(--fg);
+    color: var(--acc-ink);
+    border-bottom-color: var(--acc);
+    background: linear-gradient(transparent, var(--acc-wash));
   }
   .top .sp {
     flex: 1;
@@ -168,7 +169,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    width: 270px;
+    width: 295px;
     height: 28px;
     padding: 0 5px 0 10px;
     background: var(--bg-1);
@@ -179,11 +180,6 @@
   }
   .cmd .short {
     display: none;
-  }
-  .cmd .long::before,
-  .cmd .short::before {
-    content: '> ';
-    color: var(--fg-3);
   }
   .cmd .caps {
     display: flex;
@@ -290,7 +286,7 @@
     border-color: var(--acc-deep);
     color: var(--on-acc);
     font-weight: 600;
-    box-shadow: 3px 3px 0 0 var(--acc-deep);
+    box-shadow: inset 0 0 0 1px var(--acc-kbd);
   }
   .btn.pri:hover {
     background: var(--acc-fill);
@@ -930,8 +926,8 @@
     left: 0;
     top: 6px;
     bottom: 6px;
-    width: 2px;
-    background: var(--fg);
+    width: 3px;
+    background: var(--acc);
     border-radius: 2px;
   }
   .sl button .dia {
@@ -1036,9 +1032,9 @@
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) 214px;
     column-gap: 18px;
-    border: 1px solid var(--line-2);
+    border: 1px solid var(--acc-line);
     border-radius: var(--r3);
-    background: var(--bg-1);
+    background: linear-gradient(100deg, var(--acc-wash), transparent 69%), var(--bg-1);
     padding: 13px 14px 13px 16px;
     height: 158px;
     overflow: hidden;
@@ -1056,7 +1052,7 @@
     margin-top: 5px;
   }
   .cont h2 {
-    font: 400 28px/24px var(--display);
+    font: 400 32px/26px var(--display);
     letter-spacing: 0.012em;
     word-spacing: -0.12em;
     text-wrap: balance;
@@ -1075,9 +1071,7 @@
   }
   .cont .c2 {
     min-width: 0;
-    border-left: 2px solid var(--acc);
-    background: var(--acc-wash);
-    border-radius: 0 var(--r2) var(--r2) 0;
+    border-left: 1px solid var(--acc-line);
     padding: 8px 14px;
   }
   .cont .c2 .lab b,
@@ -1243,10 +1237,10 @@
     scroll-margin: 52px 0 38px;
   }
   .row:hover {
-    background: var(--bg-1);
+    background: var(--bg-2);
   }
   .row.sel {
-    background: var(--bg-2);
+    background: var(--acc-wash);
     border-radius: var(--r2);
     border-bottom-color: transparent;
     box-shadow: inset 0 0 0 1px var(--line-2);

@@ -212,7 +212,7 @@ describe('R5 review', () => {
     expect(html).toContain('aria-label="Name: Cloud Glide, change"')
     expect(html).toContain('aria-label="Due: 2 Nov, change"')
     expect(html).toContain('aria-label="Tags: games flight, change"')
-    expect(html).toContain('aria-label="Links: none, change"')
+    expect(html).toContain('aria-label="Links: none · add, change"')
   })
 
   it('while a write to the project is in flight, its write controls say aria-busy', () => {

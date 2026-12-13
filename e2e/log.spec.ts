@@ -23,7 +23,7 @@ test('today first, newest first, as the mockup', async () => {
   await expect(a.page.locator('.day').first()).toContainText('Today')
   await expect(ents(a).nth(0).locator('.pj')).toHaveText('Tidewatch')
   // the demo writes today's entries no later than an hour before the run, so the times follow the clock
-  const times = await a.page.locator('section').first().locator('.tm').allInnerTexts()
+  const times = await a.page.locator('.logpage section').first().locator('.tm').allInnerTexts()
   expect(times.length).toBe(2)
   expect([...times].sort().reverse()).toEqual(times)
   // the author on the first entry, and again only where it changes

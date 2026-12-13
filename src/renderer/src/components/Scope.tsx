@@ -61,6 +61,15 @@ export function ScopeSvg({ L, box, interactive = false, hover = null, onHover, o
     >
       <circle className="disc" cx={cx} cy={cy} r={n1(R)} />
       <circle className="zone" cx={cx} cy={cy} r={n1(R * week)} />
+      <g className="dial" aria-hidden="true" transform={`translate(${cx} ${cy})`}>
+        <path className="axes" d={`M${-R} 0H${R}M0 ${-R}V${R}`} />
+        <path className="sector" d={`M0 0V${-R}A${R} ${R} 0 0 1 ${R * 0.8} ${-R * 0.6}Z`} />
+        <path className="beam" d={`M0 0L${R * 0.8} ${-R * 0.6}`} />
+        {Array.from({ length: 72 }, (_, i) => (
+          <path key={i} transform={`rotate(${i * 5})`} className={i % 6 ? 'minor' : 'major'}
+            d={`M0 ${-R}v${i % 6 ? 3 : 7}`} />
+        ))}
+      </g>
       {(
         [
           [stops.day, 'ring f'],
@@ -102,7 +111,7 @@ export function ScopeSvg({ L, box, interactive = false, hover = null, onHover, o
             data-blip={p.id}
             tabIndex={interactive ? 0 : undefined}
             role={interactive ? 'button' : undefined}
-            aria-label={interactive ? `${p.name}, ${p.live ? 'agent session live, ' : ''}${p.focus ? 'focus, ' : ''}last worked ${p.age}` : undefined}
+            aria-label={interactive ? `${p.name}${it.L && it.sub ? ' ' + it.sub : ''}, ${p.live ? 'agent session live, ' : ''}${p.focus ? 'focus, ' : ''}last worked ${p.age}` : undefined}
             onMouseEnter={onHover && (() => onHover(p.id))}
             onMouseLeave={onHover && (() => onHover(null))}
             onClick={onSelect && (() => onSelect(p.id))}
@@ -147,9 +156,7 @@ export function ScopeSvg({ L, box, interactive = false, hover = null, onHover, o
                 >
                   {p.name}
                   {it.sub && (
-                    <tspan className="sub" dx="7">
-                      {it.sub}
-                    </tspan>
+                    <tspan className="sub" dx="0">{' '}{it.sub}</tspan>
                   )}
                 </text>
               </>
@@ -179,9 +186,9 @@ export function HomeScope({ selected }: { selected: string | null }): JSX.Elemen
     useShell.getState().go({ view: 'scope' })
   }
   return (
-    <a className="panel" href="#scope" aria-label="Open the scope" onClick={go}>
+    <a className="panel" href="#scope" title="Open the scope" onClick={go}>
       <div className="ph">
-        <b>radar/scope</b>
+        <b>Scope</b>
         <span>{touchedThisWeek(board)} touched this week</span>
       </div>
       <div className="s-n crt">

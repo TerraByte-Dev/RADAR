@@ -1,4 +1,11 @@
-/* The two faces, bundled with the app (renderer spec 1.2): the CSP forbids fetching them.
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url('../assets/fonts/Inter-latin.woff2') format('woff2');
+}
+/* The instrument faces, bundled with the app (renderer spec 1.2): the CSP forbids fetching them.
    SIL OFL 1.1; the licence texts sit beside the files and ship in the installer. */
 @font-face {
   font-family: 'IBM Plex Mono';

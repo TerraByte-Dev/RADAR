@@ -18,6 +18,7 @@ import { useShell } from './store/shell'
 import { usePickupTarget } from './views/PickUp'
 import { useScopeTarget } from './views/Scope'
 import { useLogSelection } from './views/Log'
+import { Recall } from './views/Recall'
 import { FirstRun, Log, PickUp, ProjectPage, Scope, Settings } from './views/views'
 import { Button } from './components/atoms'
 
@@ -36,7 +37,10 @@ export default function App(): JSX.Element {
   const boardError = useBoard((b) => b.error)
   // first run is forced while RADAR tracks nothing at all (section 2, 8.1)
   const empty = useBoard(nothingTracked)
-  const canPick = useBoard((b) => pickOrder(b).length > 0)
+  const hasPicks = useBoard((b) => pickOrder(b).length > 0)
+  const filter = useShell((s) => s.filter)
+  const projectQuery = useShell((s) => s.projectQuery)
+  const canPick = hasPicks && (view !== 'pickup' || (filter === 'all' && !projectQuery.trim()))
   const firstRun = empty || view === 'first-run'
 
   useEffect(() => applyTheme(theme), [theme])
@@ -90,12 +94,14 @@ export default function App(): JSX.Element {
     return register({
       'view.pickup': () => s.go({ view: 'pickup' }),
       'view.scope': () => s.go({ view: 'scope' }),
+      'view.recall': () => s.go({ view: 'recall' }),
       'view.log': () => s.go({ view: 'log' }),
       'view.settings': () => s.go({ view: 'settings' }),
       // Pick one for me opens on Pick up, under the strip's Pick button
       ...(canPick
         ? {
             'pick.open': () => {
+              if (useShell.getState().filter !== 'all' || useShell.getState().projectQuery) useShell.setState({ filter: 'all', projectQuery: '', selectedId: null })
               s.go({ view: 'pickup' })
               openPick(pickOrder(useBoard.getState()))
             }
@@ -141,6 +147,7 @@ export default function App(): JSX.Element {
             {route.view === 'project' && <ProjectPage key={route.id} id={route.id} />}
             {view === 'scope' && <Scope />}
             {view === 'log' && <Log />}
+            {view === 'recall' && <Recall />}
             {route.view === 'settings' && <Settings section={route.section} />}
           </>
         )}

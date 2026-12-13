@@ -1,3 +1,4 @@
+import enginePkg from 'radar-blip/package.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -433,7 +434,7 @@ describe('app.info', () => {
       const info = await h.call('app.info')
       expect(info.data.owner).toBe('Dana')
       expect(info.data.owner).toBe((await buildBrief(dir)).owner)
-      expect(info.data).toMatchObject({ version: '3.0.0', engineVersion: '3.0.0', platform: process.platform })
+      expect(info.data).toMatchObject({ version: '3.0.0', engineVersion: enginePkg.version, platform: process.platform })
     } finally {
       for (const [k, v] of Object.entries(saved)) {
         if (v === undefined) delete process.env[k]

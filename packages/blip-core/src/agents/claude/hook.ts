@@ -1,4 +1,6 @@
 import { dirname, join, relative, resolve } from 'node:path';
+import { recentDecisions } from '../../memory.js';
+import { redact } from '../../core/secrets.js';
 import { computeActivity } from '../../activity.js';
 import type { BlipDoc } from '../../core/schema.js';
 import type { Git } from '../../git.js';
@@ -133,7 +135,12 @@ async function sessionStart(input: Input, opts: HookOptions): Promise<string> {
     const catchUp = a.unlogged ? ` ${work} ${verb} not in the log: run radar-blip brief --path "${pathFor(dir, [input.cwd])}" and sync before starting new work.` : '';
     text = `RADAR — ${doc.name}. Now: ${doc.now?.replace(/\.$/, '') ?? 'not set'}. Next: ${doc.next?.title ?? 'nothing queued'}.${catchUp}${setup}`;
   }
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text } });
+  const evidence = doc.schema === 3 ? [recentDecisions(doc.log)[0], recentDecisions(doc.log, 'verified')[0]] : [];
+  if (evidence.some(Boolean)) {
+    text += '\nHistorical notes only. Verify against current files before relying on them.';
+    for (const row of evidence) if (row) text += '\n> ' + (row.date ? row.date + ' · ' : '') + row.text.slice(0, 220).replace(/[\r\n]+/g, ' ');
+  }
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: redact(text) } });
 }
 
 async function stop(input: Input, opts: HookOptions): Promise<string> {

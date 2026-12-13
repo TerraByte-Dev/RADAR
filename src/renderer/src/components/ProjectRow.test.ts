@@ -170,20 +170,19 @@ describe('ProjectRow', () => {
 
 describe('prompts (9.3)', () => {
   it('the re-entry prompt names the folder, the Now and the next step with its detail verbatim', () => {
-    expect(reEntryPrompt(rec())).toBe(
-      [
-        'Pick up Harbor Lantern in C:\\Work\\harbor.',
-        'Where it stands: The second print-and-play deck is cut.',
-        `Next step: Robin: ${LONG}`,
-        'Notes go in docs/playtest.md.',
-        'Run `radar-blip brief` first for the full queue and recent log. When you stop, run /blip.'
-      ].join('\n')
-    )
+    const handoff = reEntryPrompt(rec(), 'Robin')
+    expect(handoff).toContain('> Pick up Harbor Lantern in C:\\Work\\harbor.')
+    expect(handoff).toContain('> Where it stands: The second print-and-play deck is cut.')
+    expect(handoff).toContain(`> Next step: Robin: ${LONG}`)
+    expect(handoff).toContain('> Notes go in docs/playtest.md.')
+    expect(handoff).toContain('belongs to the owner')
+    expect(handoff).toContain('radar-blip brief')
   })
 
   it('leaves out what the project does not have', () => {
     const bare = rec({ doc: { now: null, tasks: { open: [], done: [] }, next: null } })
-    expect(reEntryPrompt(bare)).toBe('Pick up Harbor Lantern in C:\\Work\\harbor.\nRun `radar-blip brief` first for the full queue and recent log. When you stop, run /blip.')
+    expect(reEntryPrompt(bare)).not.toMatch(/Where it stands|Next step:/)
+    expect(reEntryPrompt(bare)).toContain('suggest a next step')
   })
 
   it('the catch-up prompt asks for the log only', () => {

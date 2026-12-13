@@ -18,6 +18,7 @@ const repoRoot = join(pkgRoot, '..', '..'); //          repo root
 const files = [
   'skills/claude/blip/SKILL.md',
   'skills/codex/blip.md',
+  'skills/codex/blip/SKILL.md',
 ];
 
 const stamp = `<!-- radar-blip-skill v${CAPS.SKILL_FORMAT} -->`;

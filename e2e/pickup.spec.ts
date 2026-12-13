@@ -83,7 +83,9 @@ test('one line: every row is one line unless its title wraps, and its chips stay
       const tr = t.getBoundingClientRect()
       const rr = row.getBoundingClientRect()
       const out: string[] = []
-      if (rr.height > tr.height + 2 + 1) out.push(`${(row as HTMLElement).dataset.id}: row ${rr.height} > title ${tr.height}`)
+      const style = getComputedStyle(row)
+      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+      if (rr.height > tr.height + padding + 1) out.push(`${(row as HTMLElement).dataset.id}: row ${rr.height} > title ${tr.height}`)
       for (const c of row.querySelectorAll('.nx .chip')) {
         const cr = c.getBoundingClientRect()
         if (cr.width && cr.top > tr.top + 14) out.push(`${(row as HTMLElement).dataset.id}: chip off line 1`)
@@ -155,25 +157,24 @@ test('under 1180 the selected row keeps its five buttons on one line', async () 
   await a.size(1280, 800)
 })
 
-// The list's own column at each size matches the mockup's (radar-design/final/shots/home-*), so
-// Now lines and next steps wrap where the mockup's do: the window's scrollbar takes none of it.
-for (const [w, h, main, cols, dense] of [
-  [900, 640, 872, [20, 160, 92], [20, 160, 92]],
-  [1280, 800, 904, [20, 186, 150], [20, 186, 112]],
-  [1600, 900, 1000, [20, 200, 190], [20, 200, 120]]
-] as const) {
-  test(`${w}x${h}: the list and the row columns are the mockup's`, async () => {
+// The adaptive rail and collapsible navigation share space with the board.
+for (const [w, h] of [[900, 640], [1280, 800], [1600, 900]] as const) {
+  test(`${w}x${h}: row text and actions stay within the main list`, async () => {
     await a.size(w, h)
     const measure = () =>
       a.page.evaluate(() => {
         const m = document.querySelector('.home .main') as HTMLElement
         const cols = getComputedStyle(document.querySelector('.row') as HTMLElement).gridTemplateColumns.split(' ').map((c) => Math.round(parseFloat(c)))
-        return { main: Math.round(m.getBoundingClientRect().width), cols: [cols[0], cols[1], cols[3]], scrolls: document.documentElement.scrollHeight > innerHeight }
+        return { main: Math.round(m.getBoundingClientRect().width), cols, overflow: m.scrollWidth - m.clientWidth, scrolls: document.documentElement.scrollHeight > innerHeight }
       })
     const c = await measure()
     expect(c.scrolls).toBe(true)
-    expect(c.main).toBe(main)
-    expect(c.cols).toEqual(cols)
+    expect(c.main).toBeGreaterThanOrEqual(650)
+    expect(c.overflow).toBeLessThanOrEqual(1)
+    expect(c.cols).toHaveLength(4)
+    expect(c.cols[1]).toBeGreaterThanOrEqual(120)
+    expect(c.cols[2]).toBeGreaterThanOrEqual(300)
+    expect(c.cols[3]).toBeGreaterThanOrEqual(100)
     const shown = async (sel: string) => a.page.locator(sel).evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetWidth > 0).length)
     if (w < 1180) {
       expect(await shown('.grp .why')).toBe(0)
@@ -183,7 +184,9 @@ for (const [w, h, main, cols, dense] of [
       expect(await shown('.row:not(.q1) .mt .l2')).toBeGreaterThan(0)
     }
     await a.page.keyboard.press('d')
-    expect((await measure()).cols).toEqual(dense)
+    const dense = await measure()
+    expect(dense.cols[2]).toBeGreaterThanOrEqual(300)
+    expect(dense.overflow).toBeLessThanOrEqual(1)
     await a.page.keyboard.press('d')
   })
 }

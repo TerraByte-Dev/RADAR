@@ -180,8 +180,8 @@ describe('the board as a whole (section 8)', () => {
     board([], CHECKS)
     useShell.setState({ route: { view: 'log' } })
     const html = render(createElement(App))
-    expect(html).toMatch(/aria-current="page"[^>]*>Pick up</)
-    expect(html).not.toMatch(/aria-current="page"[^>]*>Log</)
+    const current = /aria-current="page"[^>]*>(.*?)<\/button>/.exec(html)
+    expect(text(current?.[1] ?? '')).toBe('Pick up')
   })
 
   it('the registry restored from its last good copy: one dismissible banner on Pick up', () => {

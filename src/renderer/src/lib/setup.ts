@@ -27,7 +27,23 @@ const skillFile = (checks: Check[] | null): string | null => {
 }
 const parent = (p: string): string => p.replace(/[\\/][^\\/]*$/, '')
 
-/** First run's five lines (8.1, step 1). */
+export function codexInstalled(checks: Check[] | null): boolean {
+  const skill = find(checks, 'skill-codex')
+  return !!skill && !/not installed here/.test(skill.message)
+}
+
+function codexLines(checks: Check[] | null): SetupLine[] {
+  const c = find(checks, 'skill-codex')
+  if (!c || !codexInstalled(checks)) return []
+  const own = c.message.startsWith('Custom Codex skill')
+  return [{
+    title: 'BLIP for Codex', state: ok(c) ? 'installed' : own ? 'custom' : 'review', done: ok(c),
+    text: ok(c) ? c.message : own ? c.message : 'Review the Codex skill and prompt in setup. No session hooks required.',
+    path: ok(c)
+  }]
+}
+
+/** Show the Codex skill when its config is present. */
 export function firstRunChecklist(checks: Check[] | null): SetupLine[] {
   const claude = claudeInstalled(checks)
   const skipped = 'Claude Code was not found; skipped.'
@@ -57,6 +73,7 @@ export function firstRunChecklist(checks: Check[] | null): SetupLine[] {
             state: 'will add',
             done: false
           },
+    ...codexLines(checks),
     { title: 'Find my projects', text: 'You pick one folder. RADAR lists every BLIP.md under it and you choose which to keep.', state: 'next', done: false }
   ]
 }
@@ -94,7 +111,8 @@ export function setupRows(checks: Check[] | null): SetupLine[] {
         ? settings
           ? { title: 'Three session hooks', text: settings, state: 'installed', done: true, path: true }
           : { title: 'Three session hooks', text: 'Session start, stop and end.', state: 'installed', done: true }
-        : { title: 'Three session hooks', text: hooks?.message ?? 'Not installed.', state: 'not installed', done: false }
+        : { title: 'Three session hooks', text: hooks?.message ?? 'Not installed.', state: 'not installed', done: false },
+    ...codexLines(checks)
   ]
 }
 
