@@ -39,7 +39,7 @@ export interface Routes {
   /** The doctor report (5.5): what the first-run screen shows as installed or not. */
   'setup.status': { req: void; res: { checks: Check[] } }
   /** The setup diff, its last line the PATH change when there is one; with `apply`, carried out except for that line, which `setup.path` applies. */
-  'setup.run': { req: { apply: boolean }; res: { diff: string; applied: boolean; report: Check[] } }
+  'setup.run': { req: { apply: boolean; only?: 'codex' | 'claude' }; res: { diff: string; applied: boolean; report: Check[] } }
   /** Putting `<data>/bin` on the user's PATH: `change` is null when it is there already; only `apply` changes anything. */
   'setup.path': { req: { apply: boolean }; res: { change: string | null; applied: boolean } }
   'app.info': { req: void; res: { version: string; engineVersion: string; platform: string; owner: string | null } }

@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { writeAtomic } from './atomic.js';
 import { BlipError } from './core/schema.js';
 import { withLock } from './lock.js';
-import { BLIP_FILE, IGNORES_CASE, blipPath, dataDir, idOfKey, mainCheckoutPath, projectKey } from './paths.js';
+import { BLIP_FILE, IGNORES_CASE, isSkillPrompt, blipPath, dataDir, idOfKey, mainCheckoutPath, projectKey } from './paths.js';
 
 /** One tracked project. `hidden` is the only thing the registry knows that the file does not. */
 export interface RegisteredProject {
@@ -183,9 +183,8 @@ export async function findProjects(root: string): Promise<{ dirs: string[]; scan
     } catch {
       return;
     }
-    // The same file every other command would use here: on a filesystem that ignores case, `blip.md` too.
     const isBlip = (name: string): boolean => (IGNORES_CASE ? name.toLowerCase() === BLIP_FILE.toLowerCase() : name === BLIP_FILE);
-    if (entries.some((e) => e.isFile() && isBlip(e.name))) dirs.push(dir);
+    if (entries.some((e) => e.isFile() && isBlip(e.name)) && !isSkillPrompt(dir)) dirs.push(dir);
     if (depth >= FIND_DEPTH) return;
     for (const e of entries) {
       if (e.isDirectory() && !e.name.startsWith('.') && !FIND_SKIP.has(e.name)) await walk(join(dir, e.name), depth + 1);

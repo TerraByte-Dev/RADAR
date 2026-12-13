@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, openSync, readSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, parse, relative, resolve } from 'node:path';
 
@@ -60,6 +60,23 @@ export function idOfKey(key: string): string {
   return createHash('sha1').update(key).digest('hex').slice(0, 12);
 }
 
+/** The shipped Codex compatibility prompt shares a filename with a project on Windows.
+ * Check the stamp only in the two possible prompt folders. A real lower-case BLIP still works. */
+export function isSkillPrompt(dir: string): boolean {
+  if (!/^(codex|prompts)$/i.test(basename(dir))) return false;
+  let fd: number | undefined;
+  try {
+    fd = openSync(blipPath(dir), 'r');
+    const head = Buffer.alloc(1024);
+    const prefix = head.toString('utf8', 0, readSync(fd, head, 0, head.length, 0));
+    return !/^blip:\s*\d+/m.test(prefix) && /^<!-- radar-blip-skill v\d+ -->/m.test(prefix);
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
 function isFile(p: string): boolean {
   try {
     return statSync(p).isFile();
@@ -118,7 +135,7 @@ export function mainCheckoutPath(start: string): string | null {
  */
 export function resolveProject(start: string): string | null {
   for (const dir of ancestors(mainCheckoutPath(start) ?? start)) {
-    if (isFile(blipPath(dir))) return dir;
+    if (isFile(blipPath(dir)) && !isSkillPrompt(dir)) return dir;
   }
   return null;
 }

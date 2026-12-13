@@ -22,7 +22,7 @@
 // radar-design mockup's data set. Both folders must be empty or absent; nothing outside them is
 // touched.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -82,7 +82,7 @@ const P = [
       { t: 'Terrain: seed-stable ridges with a minimum valley width', d: ['Same seed, same ridges, at every frame rate.'] },
       { t: 'Scoring: a first pass at distance and landing bonuses' }],
     log: [
-      { ago: 3, time: '21:40', who: 'Robin + Claude', b: ['Committed the glider and the thermal model after a run at both frame rates.', 'Split wind, terrain and scoring into parallel branches.'] },
+      { ago: 3, time: '21:40', who: 'Robin + Claude', b: ['Committed the glider and the thermal model after a run at both frame rates.', 'Split wind, terrain and scoring into parallel branches.', 'Decision — Use a fixed seed for repeatable flight tests.', 'Verified — Compared the same valley at 30 and 60 fps.'] },
       { ago: 9, time: '15:02', who: 'Robin + Claude', b: ['Rewrote lift to sample the thermal field at both wing tips.', 'Fixed the camera jitter when the glider banks past sixty degrees.'] },
       { ago: 16, time: null, who: 'Robin + Codex', b: ['Added the glider parts list: wings, tail, canopy, ballast.'] },
       { ago: 22, time: null, who: 'Robin', b: ['Drew three valley profiles on graph paper and scanned them.'] }] },
@@ -141,13 +141,13 @@ const P = [
 
 // Log entries of the cross-project feed, by how many days before the mockup's "today" they were written.
 const FEED = {
-  tidewatch: [{ ago: 0, time: '14:20', who: 'Robin + Claude', b: ['Merged the harbour picker and the moon-phase strip.', 'Opened feat/widget-view and listed the four widget sizes.'] },
+  tidewatch: [{ ago: 0, time: '14:20', who: 'Robin + Claude', b: ['Merged the harbour picker and the moon-phase strip.', 'Opened feat/widget-view and listed the four widget sizes.', 'Decision — Keep the timestamp on cached tides so offline data is easy to spot.'] },
     { ago: 0, time: '09:12', who: 'Robin + Claude', b: ['Fixed the tide curve so it no longer overshoots at slack water.'] }],
-  lab: [{ ago: 2, time: '16:48', who: 'Robin + Claude', b: ['Wired the last two nodes into the rack page.', 'Put disk health and backups on one screen.', 'Wrote the restore drill checklist.'] }],
-  boardgame: [{ ago: 2, time: '13:05', who: 'Robin + Claude', b: ['Printed and cut the second deck.', 'Trimmed a round from nine phases to six.'] }],
-  sketchpad: [{ ago: 2, time: '10:31', who: 'Robin + Codex', b: ['Moved the gallery to a static build and deployed it.'] }],
+  lab: [{ ago: 2, time: '16:48', who: 'Robin + Claude', b: ['Wired the last two nodes into the rack page.', 'Put disk health and backups on one screen.', 'Wrote the restore drill checklist.', 'Decision — Keep backup status beside disk health so a failed drive has a clear recovery path.'] }],
+  boardgame: [{ ago: 2, time: '13:05', who: 'Robin + Claude', b: ['Printed and cut the second deck.', 'Trimmed a round from nine phases to six.', 'Decision — Let the starting player rotate each round to balance the first turn.'] }],
+  sketchpad: [{ ago: 2, time: '10:31', who: 'Robin + Codex', b: ['Moved the gallery to a static build and deployed it.', 'Decision — Build thumbnails when publishing so the gallery opens faster on a phone.'] }],
   dungeon: [{ ago: 2, time: '00:14', who: 'Robin + Claude', b: ['Updated the engine version. The first three floors still play through.'] }],
-  inkwell: [{ ago: 5, time: '17:02', who: 'Robin + Claude', b: ['Exported version 0.4 of the regular weight.', 'Put the italic in a draft PR until a printed proof is marked.'] }]
+  inkwell: [{ ago: 5, time: '17:02', who: 'Robin + Claude', b: ['Exported version 0.4 of the regular weight.', 'Put the italic in a draft PR until a printed proof is marked.', 'Decision — Set the italic spacing from printed proofs because the screen hides tight pairs.'] }]
 }
 
 // The overflow test's synthetic extras (--extra): [name, days, what is special about it].
@@ -228,7 +228,16 @@ function build(p) {
   const lastLog = log[0]?.when ?? null
   const lastWork = lastLog ? new Date(lastLog.getTime() + (p.behind ? 30 : -10) * 60_000) : at(p.days ?? 0)
 
-  if (p.src === 'git') {
+  // Reuse only the Git history of an invented demo made earlier in this test run. A full
+  // board otherwise costs hundreds of git launches per window. No BLIPs, profiles, registry
+  // or live markers come from the seed. Every test still writes to its own independent copy.
+  const seed = process.env.RADAR_DEMO_GIT_SEED
+  const source = seed && join(seed, p.tag, p.slug ?? slugOf(p.name))
+  if (p.src === 'git' && source && existsSync(join(source, '.git', 'HEAD'))) {
+    for (const part of ['.git', '.gitignore', 'notes']) {
+      cpSync(join(source, part), join(dir, part), { recursive: true, preserveTimestamps: true })
+    }
+  } else if (p.src === 'git') {
     git(dir, ['init', '-q', '--template=', '-b', p.branch ?? 'main'])
     writeFileSync(join(dir, '.gitignore'), 'BLIP.md\n')
     // Oldest first, so the newest commit is the branch tip.

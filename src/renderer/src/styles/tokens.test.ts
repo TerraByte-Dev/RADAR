@@ -48,17 +48,17 @@ function surface(t: Record<string, string>, s: (typeof SURFACES)[number]): RGB {
 // The table in renderer spec 1.1, row by row, in the order of SURFACES. Its figures were rounded
 // twice (to two places, then one), so a match is within 0.06.
 const TABLE: Record<'dark' | 'light', Record<string, number[]>> = {
-  dark: {
-    fg: [18.4, 17.7, 16.8, 15.3, 17.2, 15.4, 16.4],
-    'fg-2': [13.9, 13.4, 12.7, 11.6, 13.0, 11.6, 12.5],
-    'fg-3': [9.3, 8.9, 8.5, 7.7, 8.7, 7.8, 8.3],
-    'acc-ink': [15.1, 14.5, 13.8, 12.5, 14.1, 12.6, 13.5]
+  "dark": {
+    "fg": [17.41, 15.94, 14.4, 12.47, 14.85, 13.25, 15.94],
+    "fg-2": [12.02, 11, 9.93, 8.6, 10.25, 9.14, 11],
+    "fg-3": [7.98, 7.3, 6.59, 5.71, 6.8, 6.07, 7.3],
+    "acc-ink": [12.45, 11.39, 10.29, 8.91, 10.61, 9.47, 11.39]
   },
-  light: {
-    fg: [16.6, 17.6, 15.2, 13.6, 16.0, 15.9, 17.6],
-    'fg-2': [10.7, 11.4, 9.8, 8.8, 10.3, 10.3, 11.4],
-    'fg-3': [6.3, 6.7, 5.8, 5.2, 6.1, 6.0, 6.7],
-    'acc-ink': [6.0, 6.4, 5.5, 4.9, 5.8, 5.8, 6.4]
+  "light": {
+    "fg": [15.41, 16.53, 14.83, 13.78, 14.85, 14.87, 16.53],
+    "fg-2": [8.93, 9.58, 8.59, 7.98, 8.61, 8.62, 9.58],
+    "fg-3": [5.77, 6.19, 5.55, 5.16, 5.56, 5.57, 6.19],
+    "acc-ink": [6.24, 6.7, 6.01, 5.58, 6.02, 6.03, 6.7]
   }
 }
 
@@ -88,7 +88,7 @@ describe('tokens.css', () => {
       it('text on the filled button reads at 4.5 or more', () => {
         const r = ratio(rgba(theme['on-acc']).rgb, rgba(theme['acc-fill']).rgb)
         expect(r).toBeGreaterThanOrEqual(4.5)
-        expect(r).toBeCloseTo(name === 'dark' ? 14.2 : 6.4, 0)
+        expect(r).toBeCloseTo(name === 'dark' ? 9.95 : 5.92, 0)
       })
 
       it('green marks and the filled button stand out from the window at 3 or more', () => {

@@ -7,6 +7,39 @@ leaves the published engine where it is.
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-13
+
+RADAR and `radar-blip` now share project search, decisions, verification history and
+agent handoffs. The desktop app is optional. Existing v3 BLIPs need no migration.
+
+### Added
+
+- Search visible projects by name, tag or next step. Use the collapsible sidebar to open
+  pinned projects, or use the compact tabs on narrower windows.
+- Search decisions, checks, tasks, links and session notes with Recall. Copy selected
+  excerpts with their sources and review handoffs before sharing them.
+- Use `radar-blip next` to find work across projects, `recall` to look up a decision and
+  `handoff` to prepare a review, continuation or catch-up session.
+- Record `decisions` and `verified` through the same revision-checked sync as tasks.
+  The brief includes recent decisions, previous checks and available session activity.
+- Install BLIP for Codex, Claude Code or both. Use `setup --only codex --dry-run`
+  or `setup --only claude --dry-run` to inspect changes before applying them.
+
+### Changed
+
+- Updated both themes, typography, keyboard navigation and project controls.
+- Bundled the native Codex skill, compatibility prompt and Claude Code skill with both
+  distributions. Setup preserves unstamped personal Codex skills.
+- Updated Electron, the updater, YAML and the Windows packaging dependencies.
+- Fixed discovery of the Codex prompt as a project on case-insensitive filesystems.
+
+### Upgrading from 3.0
+
+Run the 3.1.0 installer for the desktop app. For a standalone CLI installation use
+`npm install -g ./radar-blip-3.1.0.tgz` from the release folder. Review
+`radar-blip setup --dry-run` before updating your agent integrations, then check
+`radar-blip doctor`. Existing projects and queues stay in place.
+
 ## [3.0.0] — 2026-10-14
 
 App and `radar-blip` engine both move to 3.0.0.

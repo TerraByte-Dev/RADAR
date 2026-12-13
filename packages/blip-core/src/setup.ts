@@ -66,6 +66,7 @@ export function defaultTargets(env: NodeJS.ProcessEnv = process.env): Targets {
 export const settingsPath = (t: Targets): string => join(t.claudeDir, 'settings.json');
 export const claudeSkillPath = (t: Targets): string => join(t.claudeDir, 'skills', 'blip', 'SKILL.md');
 export const codexSkillPath = (t: Targets): string => join(t.codexDir, 'prompts', 'blip.md');
+export const nativeSkillPath = (t: Targets): string => join(dirname(t.codexDir), '.agents', 'skills', 'blip', 'SKILL.md');
 export const shimPath = (t: Targets): string => join(t.dataDir, 'bin', process.platform === 'win32' ? 'radar-blip.cmd' : 'radar-blip');
 
 /** How hook entries call the CLI: the shim's absolute path, quoted with forward slashes, when it exists; else the bare name on PATH. */
@@ -351,11 +352,12 @@ export function shimText(s: ShimTarget, platform: NodeJS.Platform = process.plat
  * What setup (or `--remove`) would change. Reads only. With `shim`, the shim is written too
  * and the hook entries call it.
  */
-export async function planSetup(t: Targets, opts: { remove?: boolean; shim?: ShimTarget; now?: Date } = {}): Promise<SetupPlan> {
+export async function planSetup(t: Targets, opts: { remove?: boolean; shim?: ShimTarget; now?: Date; only?: 'codex' | 'claude' } = {}): Promise<SetupPlan> {
   const remove = opts.remove === true;
   const now = opts.now ?? new Date();
   const sPath = settingsPath(t);
-  const before = await readOrNull(sPath);
+  const withClaude = opts.only !== 'codex';
+  const before = withClaude ? await readOrNull(sPath) : null;
 
   let shim: SetupPlan['shim'] = null;
   if (!remove && opts.shim) {
@@ -363,14 +365,21 @@ export async function planSetup(t: Targets, opts: { remove?: boolean; shim?: Shi
     if ((await readOrNull(shimPath(t))) !== text) shim = { path: shimPath(t), text };
   }
   const cli = opts.shim ? `"${shimPath(t).replace(/\\/g, '/')}"` : cliCommand(t);
-  const after = editSettings(before ?? '{}\n', cli, remove);
+  const after = withClaude ? editSettings(before ?? '{}\n', cli, remove) : '{}\n';
 
   const skills: SkillAction[] = [];
   const skillText: Record<string, string> = {};
-  const targets: [string, string][] = [[claudeSkillPath(t), join(t.skillsDir, 'claude', 'blip', 'SKILL.md')]];
-  if (existsSync(t.codexDir)) targets.push([codexSkillPath(t), join(t.skillsDir, 'codex', 'blip.md')]);
+  const targets: [string, string][] = [];
+  if (withClaude) targets.push([claudeSkillPath(t), join(t.skillsDir, 'claude', 'blip', 'SKILL.md')]);
+  if (opts.only === 'codex' || (opts.only !== 'claude' && existsSync(t.codexDir))) {
+    targets.push([codexSkillPath(t), join(t.skillsDir, 'codex', 'blip.md')]);
+    targets.push([nativeSkillPath(t), join(t.skillsDir, 'codex', 'blip', 'SKILL.md')]);
+  }
   for (const [target, source] of targets) {
     const current = await readOrNull(target);
+    // The native skill directory can predate RADAR. Never displace a personal skill.
+    if (target === nativeSkillPath(t) && current !== null && !ANY_STAMP_RE.test(current)) continue;
+    if (current && Number(ANY_STAMP_RE.exec(current)?.[1] ?? 0) > CAPS.SKILL_FORMAT) continue;
     if (remove) {
       if (current !== null && ANY_STAMP_RE.test(current)) skills.push({ target, action: 'remove' });
       continue;
@@ -380,7 +389,7 @@ export async function planSetup(t: Targets, opts: { remove?: boolean; shim?: Shi
     skillText[target] = text;
     skills.push(current === null ? { target, action: 'install' } : { target, action: 'replace', backup: `${target}.bak-${stamp(now)}` });
   }
-  const settingsChanged = after !== (before ?? '{}\n') || (before === null && !remove);
+  const settingsChanged = withClaude && (after !== (before ?? '{}\n') || (before === null && !remove));
   return {
     settings: { path: sPath, before, after },
     skills,
@@ -434,8 +443,10 @@ async function writeShim(path: string, text: string): Promise<void> {
 
 /** Whether RADAR v3's own skill or hooks are on this machine (a v2-only install does not count). */
 async function installed(t: Targets): Promise<boolean> {
-  const skill = await readOrNull(claudeSkillPath(t));
-  if (skill !== null && ANY_STAMP_RE.test(skill)) return true;
+  for (const path of [claudeSkillPath(t), codexSkillPath(t), nativeSkillPath(t)]) {
+    const skill = await readOrNull(path);
+    if (skill !== null && ANY_STAMP_RE.test(skill)) return true;
+  }
   try {
     const entries = hookEntries(JSON.parse((await readOrNull(settingsPath(t))) ?? '{}'));
     return entries.some((h) => (h.event === 'SessionStart' || h.event === 'SessionEnd') && radarHook(h.command) !== null);

@@ -18,7 +18,7 @@ export const CAPS = {
   LINKS_MAX: 20,
   LINK_URL_MAX: 2048,
   BRIEF_MAX_BYTES: 8192,
-  SKILL_FORMAT: 1,
+  SKILL_FORMAT: 2,
 } as const;
 
 /**

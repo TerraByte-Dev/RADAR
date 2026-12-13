@@ -1,5 +1,6 @@
 // The shell store (renderer spec 2): the route and everything about how the board is being
 // looked at. No project data lives here.
+import type { BoardFilter } from '../lib/derive'
 import { create } from 'zustand'
 import { readPrefs, writePrefs, type Density, type Theme } from '../lib/prefs'
 
@@ -8,6 +9,7 @@ export type Route =
   | { view: 'project'; id: string }
   | { view: 'scope' }
   | { view: 'log' }
+  | { view: 'recall' }
   | { view: 'settings'; section?: SettingsSection }
   | { view: 'first-run'; step: 'start' | 'diff' | 'found' }
 
@@ -33,6 +35,13 @@ export interface Shell {
   back: Route[]
   /** One selection shared by the Pick up list, the Scope and its list. */
   selectedId: string | null
+  filter: BoardFilter
+  sidebarClosed: boolean
+  toggleSidebar(): void
+  projectQuery: string
+  /** Project id, BLIP revision and row number only, in the order selected. */
+  clippings: string[]
+  recall: { query: string; project: string; kind: string }
   density: Density
   theme: Theme
   overlay: null | 'palette' | 'pick' | 'keys'
@@ -78,6 +87,16 @@ export const createShell = (prefs = readPrefs()) =>
     route: { view: 'pickup' },
     back: [],
     selectedId: null,
+    filter: 'all',
+    sidebarClosed: prefs.sidebarClosed ?? false,
+    toggleSidebar: () => {
+      const sidebarClosed = !get().sidebarClosed
+      writePrefs({ sidebarClosed })
+      set({ sidebarClosed })
+    },
+    projectQuery: '',
+    clippings: [],
+    recall: { query: '', project: '', kind: '' },
     density: prefs.density ?? 'comfortable',
     theme: initialTheme(prefs),
     overlay: null,
@@ -102,7 +121,7 @@ export const createShell = (prefs = readPrefs()) =>
       const { overlay, selectedId, back, route } = get()
       if (overlay) return set({ overlay: null })
       // the project page shows no list, so the selection kept for the list's return is not on screen
-      if (selectedId && route.view !== 'project') return set({ selectedId: null })
+      if (selectedId && route.view !== 'project' && route.view !== 'recall') return set({ selectedId: null })
       const prev = back[back.length - 1]
       if (prev) set({ route: prev, back: back.slice(0, -1) })
     },

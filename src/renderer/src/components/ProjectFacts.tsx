@@ -1,6 +1,7 @@
 // The project page's right column (renderer spec 4, 6.5, 6.6): the session log, the facts RADAR
 // derives (never typed), and the fields that are the owner's to set, each an inline editor that
 // sends one `set` op. In a read-only file the editors are not drawn; the values are.
+import { noteKind } from 'radar-blip/memory'
 import { useState, type ReactNode } from 'react'
 import type { BlipStatus, ProjectRecord } from '@shared/model'
 import { ageLabel, behind, days, dueLabel, sourceGlyph, touchedAt } from '../lib/derive'
@@ -38,7 +39,7 @@ export const LOG_SHOWN = 4
 
 export function LogTimeline({ r }: { r: ProjectRecord }): JSX.Element {
   const [all, setAll] = useState(false)
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<null | 'Entry' | 'Decision' | 'Verified'>(null)
   const log = r.doc?.log ?? []
   const shown = all ? log : log.slice(0, LOG_SHOWN)
   const earlier = log.slice(LOG_SHOWN)
@@ -59,7 +60,7 @@ export function LogTimeline({ r }: { r: ProjectRecord }): JSX.Element {
               {e.date && e.author && (i === 0 || shown[i - 1]?.author !== e.author) && <span>{e.author}</span>}
             </div>
             {e.bullets.map((b, j) => (
-              <p key={j}>{b}</p>
+              <p key={j} className={'note-' + noteKind(b)}>{b}</p>
             ))}
           </li>
         ))}
@@ -85,19 +86,21 @@ export function LogTimeline({ r }: { r: ProjectRecord }): JSX.Element {
         (adding ? (
           <Editor
             value=""
-            label="New log entry"
+            label={adding === 'Entry' ? 'New log entry' : adding}
             multiline
             lines
-            placeholder="What happened, one line each"
+            placeholder={adding === 'Entry' ? 'What happened, one line each' : adding === 'Decision' ? 'What did you choose and why?' : 'What did you test and what passed?'}
             onSave={(text) =>
-              edit(r, [{ op: 'log.add', bullets: text.split('\n').filter((l) => l.trim() !== '') }], 'Logged.', { inline: true })
+              edit(r, [{ op: 'log.add', bullets: text.split('\n').filter((l) => l.trim() !== '').map((l) => adding === 'Entry' ? l : adding + ' — ' + l.trim()) }], 'Logged.', { inline: true })
             }
-            onClose={() => setAdding(false)}
+            onClose={() => setAdding(null)}
           />
         ) : (
-          <button type="button" className="tl-add" onClick={() => setAdding(true)}>
-            Add an entry
-          </button>
+          <div className="note-add">
+            <button type="button" className="tl-add" onClick={() => setAdding('Entry')}>Add an entry</button>
+            <button type="button" className="tl-add" onClick={() => setAdding('Decision')}>+ Decision</button>
+            <button type="button" className="tl-add" onClick={() => setAdding('Verified')}>+ Verified</button>
+          </div>
         ))}
     </section>
   )
@@ -278,7 +281,7 @@ export function YoursToSet({ r, today }: { r: ProjectRecord; today: string }): J
       <Field
         name="Due"
         value={due ? due.replace(/^due /, '') : <span className="none">none{can && ' · set'}</span>}
-        text={due ? due.replace(/^due /, '') : 'none'}
+        text={due ? due.replace(/^due /, '') : 'none · set'}
         can={can}
         editor={(close) => (
           <Editor value={doc.due ?? ''} label="Due" type="date" onSave={(v) => set('due', v || null, v ? 'Due date set.' : 'Due date cleared.')} onClose={close} />
@@ -297,7 +300,7 @@ export function YoursToSet({ r, today }: { r: ProjectRecord; today: string }): J
             <span className="none">none{can && ' · set'}</span>
           )
         }
-        text={doc.tags.length ? doc.tags.join(' ') : 'none'}
+        text={doc.tags.length ? doc.tags.join(' ') : 'none · set'}
         can={can}
         editor={(close) => (
           <Editor
@@ -321,7 +324,7 @@ export function YoursToSet({ r, today }: { r: ProjectRecord; today: string }): J
             <span className="none">none{can && ' · add'}</span>
           )
         }
-        text={links.length ? links.map((l) => l.label ?? host(l.url)).join(', ') : 'none'}
+        text={links.length ? (links[0].label ?? host(links[0].url)) + (links.length > 1 ? '+' + (links.length - 1) : '') : 'none · add'}
         can={can}
         editor={(close) => (
           <Editor

@@ -12,6 +12,7 @@ import {
   displayTitle,
   dueLabel,
   groupOf,
+  inFilter,
   groups,
   lastWorkedOn,
   listOrder,
@@ -104,6 +105,18 @@ const board = (recs: ProjectRecord[], owner: string | null = 'Robin'): BoardData
   now: NOW
 })
 const ids = (rs: ProjectRecord[]): string[] => rs.map((r) => r.id)
+
+describe('board filters', () => {
+  it('only suggests an agent when there is a writable, active and unclaimed next step', () => {
+    const examples: Spec[] = [{ id: 'ok' }, { id: 'owner', next: 'Robin: Read the proof' }, { id: 'paused', status: 'paused' },
+      { id: 'waiting', status: 'blocked' }, { id: 'live', live: true }, { id: 'old', state: 'needs-migrate' },
+      { id: 'gone', state: 'missing' }, { id: 'hidden', hidden: true }, { id: 'empty', next: null }]
+    expect(ids(examples.map(rec).filter((r) => inFilter(r, 'agent', 'Robin')))).toEqual(['ok'])
+    expect(ids(examples.map(rec).filter((r) => inFilter(r, 'owner', 'Robin')))).toEqual(['owner'])
+    expect(inFilter(rec({ id: 'unknown' }), 'agent', null)).toBe(false)
+    expect(inFilter(rec({ id: 'old', act: activity(3, { unlogged: true }) }), 'behind', null)).toBe(true)
+  })
+})
 
 describe('section 3', () => {
   it('touchedAt takes activity, else the last log entry, else null', () => {

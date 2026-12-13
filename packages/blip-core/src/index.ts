@@ -29,6 +29,8 @@ export { buildRecord, buildBoard, isProjectRecord } from './board.js';
 export type { ProjectRecord, RecordOptions } from './board.js';
 export { systemGit } from './git.js';
 export type { Git } from './git.js';
+export { handoff, matches, noteKind, recentDecisions, matchesWork, kinds } from './memory.js';
+export type { Source, Kind, WorkFilter, HandoffOptions, HandoffData, HandoffMode } from './memory.js';
 export { buildBrief, ownerName } from './brief.js';
 export type { Brief } from './brief.js';
 export { readLiveMarkers, presenceOf } from './agents/claude/live.js';

@@ -1,17 +1,34 @@
-// The two prompts (renderer spec 9.3): plain text built in the renderer, for the clipboard.
+// The desktop uses the same Markdown builder as the CLI, with the activity already on the board.
 import type { ProjectRecord } from '@shared/model'
+import { handoff, recentDecisions, type HandoffOptions } from 'radar-blip/memory'
 import { folderName } from './derive'
 
-/** Everything an agent needs to pick the project up: where it stands and the next step, verbatim. Nothing from a file that cannot be parsed. */
-export function reEntryPrompt(r: ProjectRecord): string {
-  const doc = r.state === 'needs-repair' ? null : r.doc
-  const next = doc?.next
-  return [
-    `Pick up ${doc?.name ?? folderName(r.dir)} in ${r.dir}.`,
-    ...(doc?.now ? [`Where it stands: ${doc.now}`] : []),
-    ...(next ? [`Next step: ${next.title}`, ...next.detail] : []),
-    'Run `radar-blip brief` first for the full queue and recent log. When you stop, run /blip.'
-  ].join('\n')
+export function reEntryPrompt(r: ProjectRecord, owner: string | null = null, options: HandoffOptions = {}): string {
+  const d = r.state === 'needs-repair' ? null : r.doc
+  const activity = r.activity
+  const git = activity?.git
+  return handoff({
+    dir: r.dir,
+    rev: r.rev,
+    name: d?.name ?? folderName(r.dir),
+    owner,
+    status: d?.status ?? 'active',
+    live: r.agent.live,
+    readOnly: !d?.writable,
+    now: d?.now ?? null,
+    tasks: (d?.tasks.open ?? []).slice(0, 3).map((task, i) => ({ n: i + 1, title: task.title, detail: task.detail })),
+    log: d?.log.slice(0, 2) ?? [],
+    decisions: recentDecisions(d?.log ?? []),
+    verified: recentDecisions(d?.log ?? [], 'verified'),
+    since: {
+      at: activity?.drift.since ?? null,
+      commits: activity?.drift.commits ?? null,
+      files: activity?.drift.files ?? null,
+      subjects: [],
+      dirty: git?.dirty ?? null,
+      branch: git?.branch ?? null
+    }
+  }, options)
 }
 
 export const catchUpPrompt = (r: ProjectRecord): string =>

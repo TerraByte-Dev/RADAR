@@ -5,6 +5,7 @@
 // the queue, [ and ] move to the previous or next project, / filters the queue.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ProjectRecord, Task } from '@shared/model'
+import { Handoff } from '../components/Handoff'
 import { Keys } from '../components/atoms'
 import { ReadOnlyBanner } from '../components/Banner'
 import { NextCard, NowLine, taskKey, toggleExpanded } from '../components/NextCard'
@@ -180,6 +181,7 @@ export function ProjectPage({ id }: { id: string }): JSX.Element {
         {!broken && (
           <>
             <NowLine r={r} />
+            <Handoff r={r} owner={owner} />
             <NextCard r={r} owner={owner} onAdd={() => setAdding(true)} />
             <Queue
               r={r}

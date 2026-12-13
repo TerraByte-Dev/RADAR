@@ -1,5 +1,6 @@
 // Derived values (renderer spec 3, 5, 6.3, 6.4): pure selectors over the board. Nothing here is
 // stored; every view computes what it shows from these.
+import { matchesWork, type WorkFilter } from 'radar-blip/memory'
 import type { Check, LogEntry, ProjectRecord, Task } from '@shared/model'
 
 /** What the selectors read from the board store. */
@@ -79,6 +80,14 @@ export const ownerOnly = (task: Task, owner: string | null): boolean =>
 /** The title as shown: the owner's prefix is stripped, as the `you` chip says it. */
 export const displayTitle = (task: Task, owner: string | null): string =>
   ownerOnly(task, owner) ? task.title.slice(ownerPrefix(owner as string).length).trimStart() : task.title
+
+export type BoardFilter = 'all' | WorkFilter
+
+/** These filters apply to the project list, independently of the full board's Continue and Scope. */
+export function inFilter(r: ProjectRecord, filter: BoardFilter, owner: string | null): boolean {
+  if (filter === 'all') return !r.hidden && r.state !== 'missing'
+  return matchesWork(r, filter, owner)
+}
 
 export function startCost(r: ProjectRecord, task: Task, owner: string | null): string | null {
   if (r.agent.live) return 'an agent is in here now'

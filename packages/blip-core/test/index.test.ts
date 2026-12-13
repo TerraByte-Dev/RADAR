@@ -13,6 +13,8 @@ describe('the package entry point', () => {
         'listProjects', 'registerProject', 'setHidden', 'unregisterProject', 'findProjects',
         // activity, board, brief
         'computeActivity', 'systemGit', 'buildRecord', 'buildBoard', 'isProjectRecord', 'buildBrief', 'ownerName',
+        // shared memory and work filters
+        'handoff', 'kinds', 'matches', 'matchesWork', 'noteKind', 'recentDecisions',
         // setup and doctor, for the app's first-run screen and its start-up check
         'planSetup', 'applySetup', 'describePlan', 'ensure', 'defaultTargets', 'runDoctor', 'nodeIsOld',
         // live agent sessions, for the app's poll

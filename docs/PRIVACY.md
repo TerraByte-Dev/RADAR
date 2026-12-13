@@ -27,9 +27,16 @@ of what the app and the `radar-blip` engine read, write and send.
   on Linux, or `RADAR_BLIP_HOME`): the project list, locks, per-project sync state, live-session
   markers, removed tasks, migration backups, and the `bin` folder holding the app's `radar-blip`
   shim.
-- After you confirm setup: Claude Code's `settings.json` (with a backup), the skill and Codex
-  prompt files, and your user PATH (on Windows the previous value is kept in
+- After you confirm setup: Claude Code's `settings.json` (with a backup), the selected skills, the Codex
+  compatibility prompt and native skill when selected, and your user PATH (on Windows the previous value is kept in
   `<data folder>\path.radar-bak`).
+- `setup --only codex` leaves Claude configuration alone. A custom, unstamped native Codex
+  skill stays in place. Use `setup --dry-run` to check installation paths before writing.
+- `next` reads the visible project registry. `recall` searches one BLIP unless you request
+  `--all`. The CLI and desktop app search locally without storing a second index.
+- When you copy a handoff or excerpts, RADAR puts the selected context on the system clipboard.
+  It can include local paths, task details, log text and commit subjects. Check it before pasting
+  it into another app. Recall keeps searches, selections and its index in memory for this run.
 - The app's own window position and update log in its Electron profile folder.
 
 ## What it never writes

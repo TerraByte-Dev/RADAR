@@ -31,6 +31,25 @@ async function shot(a: App, name: string, sizes: [number, number][] = SIZES): Pr
   await a.size(1280, 800)
 }
 
+test('Codex-only setup previews the native skill and prompt without adding Claude hooks', async () => {
+  const w = makeWorld()
+  mkdirSync(join(w.home, '.codex'), { recursive: true })
+  mkdirSync(join(w.home, '.claude'), { recursive: true })
+  const a = await launch({ world: w, size: [1280, 800] })
+  try {
+    const { page } = a
+    await page.getByLabel('Install BLIP for').selectOption('codex')
+    await page.locator('.btn.pri', { hasText: 'Connect to Codex' }).click()
+    await expect(page.locator('.diff .dh', { hasText: '.agents' })).toHaveCount(1)
+    await expect(page.locator('.diff .dh', { hasText: '.codex' })).toHaveCount(1)
+    await expect(page.locator('.diff .dh', { hasText: '.claude' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    expect(existsSync(join(w.home, '.agents', 'skills', 'blip', 'SKILL.md'))).toBe(false)
+  } finally {
+    await a.close()
+  }
+})
+
 /** The folder picker answers `dir`, as if the owner had picked it. */
 const pickFolder = (a: App, dir: string) =>
   a.app.evaluate(({ dialog }, d) => {
@@ -355,7 +374,7 @@ test('a broken or v2 file: the keys do only what the page draws, and a board wit
     await p.keyboard.press('r')
     expect((await calls(a)).some((c) => c.startsWith('system.openInEditor'))).toBe(false)
     await p.keyboard.press('c')
-    expect(await clip()).toContain('Pick up Trail maps')
+    await expect.poll(clip).toContain('Pick up Trail maps')
     await p.keyboard.press('Escape')
 
     // Settings: the section list follows the page as it scrolls

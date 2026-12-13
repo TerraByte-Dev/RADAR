@@ -18,7 +18,7 @@ test.afterAll(async () => {
   await a?.close()
 })
 
-const blip = (a: App, name: string) => a.page.locator(`.stage .blip[aria-label^="${name},"]`)
+const blip = (a: App, name: string) => a.page.locator(`.stage .blip[aria-label^="${name} "], .stage .blip[aria-label^="${name},"]`)
 const named = (a: App, sel: string) => a.page.locator(`${sel} text.lbl`).evaluateAll((ts) => ts.map((t) => t.firstChild?.textContent ?? ''))
 
 test('the home panel names every focus project and the Continue project, at 1280 and at 1600', async () => {

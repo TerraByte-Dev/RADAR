@@ -9,6 +9,7 @@ export type KeyId =
   | 'view.pickup'
   | 'view.scope'
   | 'view.log'
+  | 'view.recall'
   | 'pick.open'
   | 'density.toggle'
   | 'theme.toggle'
@@ -53,6 +54,7 @@ export const KEYMAP: Binding[] = [
   { scope: 'Anywhere', caps: '1', keys: ['1'], id: 'view.pickup', label: 'Pick up' },
   { scope: 'Anywhere', caps: '2', keys: ['2'], id: 'view.scope', label: 'Scope' },
   { scope: 'Anywhere', caps: '3', keys: ['3'], id: 'view.log', label: 'Log' },
+  { scope: 'Anywhere', caps: '4', keys: ['4'], id: 'view.recall', label: 'Recall' },
   { scope: 'Anywhere', caps: 'P', keys: ['P'], id: 'pick.open', label: 'Pick one for me', hint: 'pick one for me' },
   { scope: 'Anywhere', caps: 'D', keys: ['D'], id: 'density.toggle', label: 'One-line density on or off', short: 'One-line density', hint: 'density' },
   { scope: 'Anywhere', caps: 'T', keys: ['T'], id: 'theme.toggle', label: 'Light or dark' },

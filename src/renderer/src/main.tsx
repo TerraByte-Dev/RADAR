@@ -2,6 +2,8 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './styles/app.css'
+import './styles/workspace.css'
+import './styles/desktop.css'
 import { applyTheme } from './lib/theme'
 import { useShell } from './store/shell'
 

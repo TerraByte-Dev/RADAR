@@ -11,6 +11,8 @@ import { done } from './commands/done.js';
 import { hook, hookMain } from './commands/hook.js';
 import { init } from './commands/init.js';
 import { lint } from './commands/lint.js';
+import { handoff, recall } from './commands/memory.js';
+import { next } from './commands/next.js';
 import { migrate } from './commands/migrate.js';
 import { set } from './commands/set.js';
 import { setup } from './commands/setup.js';
@@ -20,7 +22,7 @@ import { sync } from './commands/sync.js';
 import { track } from './commands/track.js';
 import type { Args, Command } from './shared.js';
 
-const COMMANDS: Record<string, Command> = { init, show, brief, sync, add, done, set, lint, migrate, status, track, setup, doctor, hook };
+const COMMANDS: Record<string, Command> = { init, show, brief, next, recall, handoff, sync, add, done, set, lint, migrate, status, track, setup, doctor, hook };
 
 /** Exit codes: 1 usage or validation (nothing written), 2 no project here, 3 the file cannot be written safely. */
 const EXIT: Record<string, number> = { E_NO_PROJECT: 2, E_UNWRITABLE: 3, E_NEWER_SCHEMA: 3, E_NEEDS_MIGRATE: 3, E_BUSY: 3, E_BACKUP: 3, E_PREFLIGHT: 3, E_DATA_DIR: 3 };

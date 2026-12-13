@@ -8,6 +8,7 @@ export type Density = 'comfortable' | 'one-line'
 export interface Prefs {
   theme?: Theme
   density?: Density
+  sidebarClosed?: boolean
   lastOpenedAt?: number
   bearings?: Record<string, number>
 }
@@ -22,6 +23,7 @@ export function readPrefs(storage: Pick<Storage, 'getItem'> | undefined = global
     const out: Prefs = {}
     if (p.theme === 'dark' || p.theme === 'light') out.theme = p.theme
     if (p.density === 'comfortable' || p.density === 'one-line') out.density = p.density
+    if (typeof p.sidebarClosed === 'boolean') out.sidebarClosed = p.sidebarClosed
     if (typeof p.lastOpenedAt === 'number') out.lastOpenedAt = p.lastOpenedAt
     if (typeof p.bearings === 'object' && p.bearings !== null && !Array.isArray(p.bearings)) out.bearings = p.bearings as Record<string, number>
     return out

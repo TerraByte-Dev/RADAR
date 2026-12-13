@@ -1,5 +1,5 @@
 // The README's screenshots (renderer spec 13, R9), from the built app on the placeholder data set:
-// Pick up, the project page, the Scope and the Log in dark, and Pick up in light, at 1280x800, into
+// Pick up, the project page, the Scope, the Log and Recall in dark, and Pick up in light, at 1280x800, into
 // docs/screenshots. Skipped unless RADAR_README_SHOTS is set.
 import { test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
@@ -56,6 +56,10 @@ test('README screenshots', async () => {
     await page.locator('.logpage .ent').first().waitFor()
     await page.evaluate(() => scrollTo(0, 0))
     await shot('log')
+    await page.keyboard.press('4')
+    await page.getByRole('button', { name: 'Decision', exact: true }).click()
+    await page.locator('.result input').first().check()
+    await shot('recall')
     await page.keyboard.press('1')
     if (await page.locator('.row.sel').count()) await page.keyboard.press('Escape')
     await page.keyboard.press('t')

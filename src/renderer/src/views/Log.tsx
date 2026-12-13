@@ -2,6 +2,7 @@
 // day headings, in a column beside a sticky filter: a text filter on `/` and a Show list of every
 // project. Read-only. J K and the arrows move through the entries; Enter opens the selected entry's
 // project. 60 entries are drawn at first and 60 more each time the end of the list comes into view.
+import { noteKind } from 'radar-blip/memory'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { register } from '../lib/actions'
@@ -126,7 +127,7 @@ export function Log(): JSX.Element {
                   <div>
                     {!x.e.date && <p className="raw">{x.e.heading}</p>}
                     {x.e.bullets.map((b, i) => (
-                      <p key={i}>{b}</p>
+                      <p key={i} className={'note-' + noteKind(b)}>{b}</p>
                     ))}
                   </div>
                 </div>

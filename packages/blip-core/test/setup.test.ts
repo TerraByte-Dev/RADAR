@@ -307,6 +307,28 @@ function targetsWith(settings: string): Targets {
 }
 
 describe('setup: skills', () => {
+  it('sets up Codex alone, upgrades stamped versions and leaves a personal native skill alone', async () => {
+    const t = targets({ codex: true });
+    const path = join(t.codexDir, '..', '.agents', 'skills', 'blip', 'SKILL.md');
+    const claude = join(t.claudeDir, 'settings.json');
+    writeFileSync(claude, 'not a Claude config');
+    const plan = await planSetup(t, { only: 'codex' });
+    expect(plan.skills).toHaveLength(2);
+    await applySetup(plan);
+    expect(readFileSync(claude, 'utf8')).toBe('not a Claude config');
+    expect(readFileSync(path, 'utf8')).toContain('--agent Codex');
+    writeFileSync(path, '<!-- radar-blip-skill v1 -->');
+    const update = await planSetup(t, { only: 'codex' });
+    expect(update.skills[0]?.action).toBe('replace');
+    await applySetup(update);
+    expect(readFileSync(path, 'utf8')).toContain(SKILL_STAMP);
+    writeFileSync(path, 'my own instructions');
+    expect((await planSetup(t, { only: 'codex' })).changed).toBe(false);
+    await applySetup(await planSetup(t, { only: 'codex', remove: true }));
+    expect(readFileSync(path, 'utf8')).toBe('my own instructions');
+    expect(existsSync(join(t.codexDir, 'prompts', 'blip.md'))).toBe(false);
+  });
+
   it('installs the Claude skill, and the Codex prompt only where Codex is installed', async () => {
     const without = targets();
     await setup(without);

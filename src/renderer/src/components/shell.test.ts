@@ -20,11 +20,11 @@ afterEach(() => {
 })
 
 describe('TopBar', () => {
-  it('has three tabs and not one numeral in the tab bar', () => {
+  it('has four tabs and not one numeral in the tab bar', () => {
     const html = renderToStaticMarkup(createElement(TopBar))
     const tabs = /<nav class="tabs"[^>]*>(.*?)<\/nav>/.exec(html)?.[1] ?? ''
-    expect(text(tabs)).toBe('Pick up Scope Log')
-    expect(tabs).not.toMatch(/\d/)
+    expect(text(tabs)).toBe('Pick up Scope Log Recall')
+    expect(text(tabs)).not.toMatch(/\d/)
     expect(html).toContain('aria-current="page"')
   })
 })

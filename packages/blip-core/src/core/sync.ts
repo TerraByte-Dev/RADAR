@@ -15,6 +15,12 @@ import {
 import { BlipError, wellFormed, type BlipDoc, type Violation } from './schema.js';
 import { normalizeTitle } from './tasks.js';
 
+/** The file stays plain v3. Both structured input and ordinary log bullets share one validation budget. */
+function sessionNotes(payload: SyncPayload): string[] {
+  return [...(payload.log ?? []), ...(payload.decisions ?? []).map((s) => 'Decision — ' + s.trim()),
+    ...(payload.verified ?? []).map((s) => 'Verified — ' + s.trim())];
+}
+
 /** A task as an agent names it: its number in the brief it just read, or its whole title. */
 export type SyncRef = number | string;
 
@@ -31,6 +37,8 @@ export interface SyncPayload {
   rev?: string;
   now?: string;
   log?: string[];
+  decisions?: string[];
+  verified?: string[];
   done?: SyncRef[];
   reopen?: SyncRef[];
   remove?: SyncRef[];
@@ -41,7 +49,7 @@ export interface SyncPayload {
   name?: string;
 }
 
-const KEYS = ['rev', 'now', 'log', 'done', 'reopen', 'remove', 'edit', 'move', 'add', 'status', 'name'] as const;
+const KEYS = ['rev', 'now', 'log', 'decisions', 'verified', 'done', 'reopen', 'remove', 'edit', 'move', 'add', 'status', 'name'] as const;
 const V2_KEYS = ['session', 'tasks', 'fields'];
 const EDIT_KEYS = ['ref', 'title', 'detail', 'due'];
 const MOVE_KEYS = ['ref', 'to'];
@@ -153,13 +161,17 @@ export function parseSyncPayload(raw: unknown): SyncPayload {
       out.now = now;
     }
   }
-  if (raw.log !== undefined) {
-    const log = texts(raw.log, 'log');
-    if (log) {
-      judge('log', checkLog(log));
-      out.log = log;
-    }
-    if (raw.now === undefined) bad('E_NOW_REQUIRED', 'now', 'is required with "log": say where the project stands now, even if only to confirm it');
+  for (const key of ['log', 'decisions', 'verified'] as const) {
+    if (raw[key] === undefined) continue;
+    const lines = texts(raw[key], key);
+    if (!lines) continue;
+    if (key !== 'log' && lines.some((line) => !line.trim())) bad('E_PAYLOAD_TYPE', key, 'needs a non-empty description for each entry');
+    out[key] = lines;
+  }
+  if (out.log || out.decisions || out.verified) judge('log', checkLog(sessionNotes(out)));
+  if ((raw.log !== undefined || raw.decisions !== undefined || raw.verified !== undefined) && raw.now === undefined) {
+    const field = raw.log !== undefined ? 'log' : raw.decisions !== undefined ? 'decisions' : 'verified';
+    bad('E_NOW_REQUIRED', 'now', 'is required with "' + field + '": say where the project stands now, even if only to confirm it');
   }
   for (const key of ['done', 'reopen', 'remove'] as const) {
     const refs = list(key, ref);
@@ -435,6 +447,6 @@ export function syncToOps(doc: BlipDoc, payload: SyncPayload, rev: string): Edit
   if (payload.status !== undefined) ops.push({ op: 'set', field: 'status', value: payload.status });
   if (payload.name !== undefined) ops.push({ op: 'set', field: 'name', value: payload.name });
   if (payload.now !== undefined) ops.push({ op: 'set', field: 'now', value: payload.now });
-  if (payload.log !== undefined) ops.push({ op: 'log.add', bullets: payload.log });
+  if (payload.log || payload.decisions || payload.verified) ops.push({ op: 'log.add', bullets: sessionNotes(payload) });
   return ops;
 }

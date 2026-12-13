@@ -4,8 +4,8 @@
 </p>
 
 <p align="center">
-  <strong>Pick up where you left off, on every project.</strong><br/>
-  A desktop board of everything you are building, kept current by your AI coding agent in a plain <code>BLIP.md</code> per project.
+  <strong>Pick up where you left off. Remember why.</strong><br/>
+  RADAR reads a plain <code>BLIP.md</code> in each project, so you and your coding agents can share a history across sessions.
 </p>
 
 <p align="center">
@@ -34,12 +34,36 @@
 
 ---
 
-You start a lot of things. RADAR is for coming back to them. Every project you track keeps a
-short `BLIP.md` in its folder: one line saying where it stands, a queue whose first open task is
-the next step, and a log of what happened. Your coding agent writes it as you work, through the
-`/blip` skill and three Claude Code hooks. RADAR reads every one and shows you **what you last
-worked on, what it was waiting on, and the one next step**, so re-entering a project costs
-seconds instead of an afternoon of rereading.
+You remember fixing a problem with offline data, but you can't remember which project it was in.
+Search **Recall** for `cached timestamp`. Find the decision, see who recorded it, and copy it
+into a new session with its source. Or open that project and pick up its next task.
+
+A README explains the project. **BLIP.md** records where you left off, the next step and the
+reasoning worth keeping. **RADAR** brings those notes together on your machine. Claude Code
+and Codex can keep them up to date with `/blip`.
+
+> **RADAR 3.1.0** includes the matching `radar-blip` engine and agent skills. See the
+> [release notes](CHANGELOG.md) for upgrade instructions. Building from source requires Node 22.12 or newer.
+
+### Use BLIP with or without the desktop app
+
+From this checkout run `npm ci` and `npm run pack:tools`. This builds the CLI, the skills for
+both agents, a portable folder and a local npm package. Try these commands in PowerShell.
+
+```powershell
+$blip = Resolve-Path '.\dist\RADAR Tools\radar-blip.cmd'
+& $blip setup --only codex --dry-run
+& $blip next --for agent
+& $blip next --for behind
+& $blip brief --json
+& $blip recall --kind decision --limit 3
+& $blip handoff --mode review
+```
+
+Run `npm run verify:tools` to test a local installation and a complete session with disposable sample data.
+Use `--path "project folder"` with brief, recall or handoff to choose a different project.
+Use `npm run demo` to explore RADAR with sample projects or `npm run dev` for your own board.
+The [package guide](packages/blip-core/README.md) covers installation, setup and sync.
 
 Nothing is ever overdue. Projects are ordered by when work last happened, read from git and file
 times, and a due date is only a date. Everything is local: Markdown files in your folders, no
@@ -52,12 +76,9 @@ account, no server.
 
 ## Get started
 
-1. **[Download the latest release](https://github.com/TerraByte-Dev/RADAR/releases/latest)**
-   (`RADAR-Setup-<version>.exe`) and run it. If SmartScreen warns about an unrecognised app,
-   choose *More info* → *Run anyway*.
-2. **Connect to Claude Code.** The first-run screen shows what it will write (three hooks in
-   `settings.json`, the `/blip` skill, `radar-blip` on your user PATH) as a diff. Nothing is
-   written until you confirm, and you can skip it.
+1. **[Download the latest release](https://github.com/TerraByte-Dev/RADAR/releases/latest)** or run `RADAR-Setup-3.1.0.exe` from the release folder.
+2. **Choose your agent.** Review exactly which skills, Claude hooks and command paths will change.
+   You can skip setup and use the board on its own.
 3. **Pick a folder.** RADAR finds every `BLIP.md` under it and asks which to put on the board;
    *Start tracking a folder* writes a fresh one.
 4. **Work as usual.** When a session ends with work the log does not mention, the Stop hook asks
@@ -72,7 +93,9 @@ The engine and CLI alone: `npm i -g radar-blip` (Node 22.12 or later), then `rad
 
 ## Features
 
-- **Pick up**: *Continue* on the project you last worked on, then every project by when work last happened.
+- **Pick up** shows where you left off. Search by name, tag or next step. Click a name to open it, or click a task to see actions. The sidebar keeps pinned projects within reach and collapses into tabs on smaller screens. Open **How to use BLIP** below the next step for a walkthrough. Filter for focus pins, steps an agent can start, owner-only tasks, active sessions, missing log updates or blocked projects.
+- **Recall** (`4`) finds words across project names, tags, notes, task details, completed work and saved links. Select excerpts across searches and copy the set with each source and revision.
+- **Preview handoff** on any readable project lets you choose the purpose and see exactly what will go on the clipboard.
 - **Pick one for me** (`P`) deals from your focus pins, then the rest of this week, and says why.
 - **Re-entry prompts**: `C` copies one for a fresh agent session; `R` also opens the folder in your editor.
 - **The project page**: the Now line, *Mark done*, *Not now*, the queue, the log, and `Ctrl Z` to undo.
@@ -104,6 +127,26 @@ The engine and CLI alone: `npm i -g radar-blip` (Node 22.12 or later), then `rad
   </tr>
 </table>
 
+## When to use a BLIP
+
+| Situation | Try this |
+| --- | --- |
+| A fresh agent needs context | Open a project and choose **Preview handoff** → **Continue**. Check the next step and copy the Markdown. |
+| You need a second opinion | Choose **Read-only review**. The prompt asks the agent to explain the current state without editing files. |
+| Work moved ahead of the notes | Filter **Catch up** and open the project. Choose **Catch up log** to ask an agent to verify the changes and update only the log. |
+| You made a choice that will matter later | Use **+ Decision** in the session log and record both the choice and why. Use **+ Verified** for a check and its result. |
+| You remember a detail from another project | Search **Recall**. Words can match in any order within a result. Narrow by project or source, then copy the excerpts you need. |
+
+In the source CLI, `radar-blip recall "cached timestamp"` searches the current project. Add
+`--all` to search across visible projects. Use `radar-blip handoff --mode review` for a
+second opinion with the project history attached.
+
+![Recall showing recorded decisions from the demo projects](docs/screenshots/recall.png)
+
+The app copies text locally. Review it before pasting it elsewhere, especially when you include
+notes from several projects. Each excerpt includes its folder path. A prompt communicates
+intent to the receiving agent. It cannot enforce a read-only session.
+
 ## What a BLIP.md is
 
 A Markdown file in the project's root folder, readable in any editor and diffable in git:
@@ -132,6 +175,8 @@ tags: [product, mobile]
 
 ## 2026-10-11 16:48 — Robin + Claude
 - Merged the sync engine behind the sync_v2 flag
+- Decision — Leave sync off until users can resolve conflicting edits.
+- Verified — Replayed a failed upload and confirmed that the retry queue emptied.
 ```
 
 The **name, due date, focus pin, tags, links, and pausing or archiving** are yours; agents write
@@ -151,14 +196,16 @@ JSON payload and run `radar-blip sync`, and **three Claude Code hooks**:
   project's log does not cover: one project at a time, each at most once every 20 minutes.
 - **SessionEnd** closes the marker the app uses to show *session live*.
 
-With Codex installed, setup also writes the `/blip` prompt, which you run at the end of a
-session. A hook never blocks a session: on any problem it prints nothing and exits 0.
-`radar-blip setup --remove` takes it all out again.
+Choose `radar-blip setup --only codex` for the native Codex skill and compatibility prompt.
+Use `--only claude` for Claude Code with session hooks. Add `--dry-run` to inspect the plan,
+or `--remove` to remove the selected integration. Personal native Codex skills are preserved.
+Both skills read the brief, look up relevant decisions, and can record new decisions and
+checks through `sync` without changing the file format.
 
 ## The CLI
 
 `radar-blip` is the engine behind the app, published on npm and bundled inside the app. Agents
-use `brief` and `sync`; from any terminal you have `init`, `show`, `add`, `done`, `set`,
+use `brief` and `sync`. From any terminal you have `next`, `recall`, `handoff`, `init`, `show`, `add`, `done`, `set`,
 `status`, `track`, `lint`, `migrate`, `setup` and `doctor`, and `radar-blip <command> --help`
 explains each. Every command, option and exit code, the sync payload and library use are in
 [packages/blip-core/README.md](packages/blip-core/README.md).
@@ -206,7 +253,7 @@ reload on their own. In PowerShell, quote the separator: `npm run blip "--" stat
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The bundled IBM Plex Mono and VT323 fonts are under the SIL Open
+MIT — see [LICENSE](LICENSE). The bundled Inter, IBM Plex Mono and VT323 fonts are under the SIL Open
 Font License 1.1.
 
 <p align="center">
