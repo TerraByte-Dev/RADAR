@@ -15,7 +15,7 @@ const count = { files: 0, unrecognized: 0, other: 0, tooLarge: 0, invalid: 0, li
 const help = [
   'node reader.mjs inventory [--source codex|claude|both] [--vault DIR]',
   'node reader.mjs evidence --project DIR [--source codex|claude|both] [--vault DIR] [--before ISO] [--page N | --detail ID]',
-  'Defaults to the current Codex profile. A vault adds an explicitly chosen JSONL folder.',
+  'Defaults to both Codex and Claude Code histories. A vault adds an explicitly chosen JSONL folder.',
   'Inventory prints folder metadata. Evidence prints filtered final replies for one exact folder. Both are read-only.',
 ];
 const reject = (message) => { throw new Error(message); };
@@ -142,8 +142,12 @@ function answers(fd, size, info, before) {
       if (r.type !== 'assistant' || r.isSidechain || r.message?.role !== 'assistant' || r.message.stop_reason !== 'end_turn') continue;
       if (key(folder(r.cwd) ?? '') !== key(info.path)) continue;
       if (r.sessionId !== info.session) return null;
-      if (!Array.isArray(r.message.content) || !r.message.content.every(c => c?.type === 'text')) continue;
-      parts = r.message.content;
+      // Some Claude end turns include private reasoning alongside the final reply.
+      // Copy only visible text, and reject messages with tool or unknown blocks.
+      const blocks = r.message.content;
+      if (!Array.isArray(blocks) || !blocks.every(c => ['text', 'thinking', 'redacted_thinking'].includes(c?.type))) continue;
+      parts = blocks.filter(c => c.type === 'text');
+      if (!parts.length) continue;
     }
     recognized = true;
     const stamp = typeof r.timestamp === 'string' && /^\d{4}-\d\d-\d\dT/.test(r.timestamp) ? Date.parse(r.timestamp) : NaN;
@@ -161,7 +165,7 @@ function answers(fd, size, info, before) {
 
 function run() {
   const { values: v, positionals } = parseArgs({ allowPositionals: true, strict: true, options: {
-    source: { type: 'string', default: 'codex' }, project: { type: 'string' }, vault: { type: 'string' },
+    source: { type: 'string', default: 'both' }, project: { type: 'string' }, vault: { type: 'string' },
     page: { type: 'string' }, detail: { type: 'string' }, before: { type: 'string' }, help: { type: 'boolean' },
   } });
   if (v.help || !positionals.length) return { usage: help };
@@ -190,7 +194,9 @@ function run() {
   const results = new Map();
   const seen = new Set();
   for (const root of roots) {
-    const base = localPath(root);
+    let base;
+    try { base = localPath(root); }
+    catch { count.unreadable++; continue; }
     if (!base) continue;
     for (const path of walk(base)) {
       if (seen.has(key(path))) continue;
