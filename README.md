@@ -24,7 +24,8 @@
   <a href="#the-cli">CLI</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#upgrading-from-radar-2">Upgrading from 2.x</a> ·
-  <a href="#build-from-source">Build from source</a>
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="https://discord.gg/MXBYHMpWk8">Discord</a>
 </p>
 
 <p align="center">
@@ -90,6 +91,8 @@ account, no server.
 > or Codex with the `/blip` prompt run by hand. On macOS and Linux, [build from source](#build-from-source).
 
 The engine and CLI alone: `npm i -g radar-blip` (Node 22.12 or later), then `radar-blip setup`.
+
+Stuck on setup? [Ask in the Discord](https://discord.gg/MXBYHMpWk8).
 
 ## Features
 
